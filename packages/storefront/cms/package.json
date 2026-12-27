@@ -1,0 +1,72 @@
+{
+  "name": "@timmbr/cms",
+  "version": "1.0.2",
+  "description": "Storefront chrome integration: category tree fetch, nav mapping, GlobalHeader and GlobalFooter for multi-zone layouts",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "vite build && tsc --project tsconfig.build.json",
+    "dev": "vite build --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "clean": "rimraf dist",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@timmbr/icons": "workspace:*",
+    "@timmbr/utils": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0",
+    "react-dom": ">=18.0.0",
+    "next": ">=14.0.0",
+    "@timmbr/ui": "*",
+    "@timmbr/auth": "*",
+    "@timmbr/hooks": "*"
+  },
+  "peerDependenciesMeta": {
+    "@timmbr/ui": {
+      "optional": false
+    },
+    "@timmbr/auth": {
+      "optional": false
+    },
+    "@timmbr/hooks": {
+      "optional": false
+    }
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.2.0",
+    "@timmbr/auth": "workspace:*",
+    "@timmbr/hooks": "workspace:*",
+    "@timmbr/tsconfig": "workspace:*",
+    "@timmbr/ui": "workspace:*",
+    "@types/react": "^19.0.8",
+    "@types/react-dom": "^19.0.3",
+    "@vitejs/plugin-react": "^4.3.4",
+    "jsdom": "^26.0.0",
+    "next": "16.3.5",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "rimraf": "^6.0.1",
+    "rollup-plugin-preserve-directives": "^0.4.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.2.0",
+    "vitest": "^3.0.5"
+  },
+  "private": true
+}

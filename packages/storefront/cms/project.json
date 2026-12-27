@@ -1,0 +1,15 @@
+{
+  "name": "@timmbr/cms",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "packages/storefront/cms/src",
+  "tags": ["scope:storefront", "type:lib", "platform:web"],
+  "targets": {
+    "typecheck": {
+      "dependsOn": ["^build"]
+    },
+    "test": {
+      "dependsOn": ["^build"]
+    }
+  }
+}
