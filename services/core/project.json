@@ -1,0 +1,18 @@
+{
+  "name": "@timmbr/core",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "services/core/src",
+  "tags": ["scope:backend", "type:service", "platform:node"],
+  "targets": {
+    "db:migrate": { "cache": false },
+    "db:push": { "cache": false },
+    "db:seed": { "cache": false },
+    "db:reset": { "cache": false },
+    "db:restore:dump": { "cache": false },
+    "smoke:import": {
+      "dependsOn": ["build"],
+      "cache": false
+    }
+  }
+}
