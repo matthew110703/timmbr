@@ -1,0 +1,46 @@
+name: Storefront Full E2E
+
+# Selective full Playwright E2E suite (runs on manual dispatch, PR label `run-e2e`,
+# or pushes to main touching apps/storefront) to save CI minutes while ci.yml
+# runs the fast @smoke suite on every affected storefront change.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+    branches: [main, staging]
+  push:
+    branches: [main]
+    paths:
+      - 'apps/storefront/**'
+      - 'packages/storefront/**'
+      - 'packages/design-system/**'
+
+jobs:
+  e2e:
+    name: Full Playwright E2E
+    if: github.event_name != 'pull_request' || github.event.label.name == 'run-e2e'
+    runs-on: ubuntu-latest
+    env:
+      SKIP_ENV_VALIDATION: 1
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:9
+      CORE_API_URL: http://127.0.0.1:9
+      CORE_INTERNAL_KEY: ci-placeholder-key-at-least-32-characters
+      NEXT_PUBLIC_DOMAIN: localhost:3000
+      STOREFRONT_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec nx run @timmbr/storefront:build
+      - run: pnpm --filter @timmbr/storefront exec playwright install --with-deps chromium
+      - run: pnpm --filter @timmbr/storefront test:e2e

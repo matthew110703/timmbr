@@ -1,0 +1,97 @@
+name: Deploy Storefront (Reusable)
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: 'staging | production'
+        type: string
+        required: true
+
+jobs:
+  deploy:
+    name: Storefront → ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID_STOREFRONT }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Verify Vercel configuration
+        run: |
+          if [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ] || [ -z "$VERCEL_TOKEN" ]; then
+            echo "::error::Missing VERCEL_ORG_ID, VERCEL_PROJECT_ID_STOREFRONT, or VERCEL_TOKEN."
+            exit 1
+          fi
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Pull Vercel settings & env
+        run: |
+          if [ "${{ inputs.environment }}" = "production" ]; then
+            vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          else
+            vercel pull --yes --environment=preview --git-branch=staging --token="$VERCEL_TOKEN"
+          fi
+
+      - name: Inject sensitive env vars
+        env:
+          CORE_INTERNAL_KEY: ${{ secrets.CORE_INTERNAL_KEY }}
+        run: |
+          target=$([ "${{ inputs.environment }}" = "production" ] && echo production || echo preview)
+          file=".vercel/.env.$target.local"
+          touch "$file"
+          if [ -n "$CORE_INTERNAL_KEY" ]; then
+            sed -i "/^CORE_INTERNAL_KEY=/d" "$file"
+            printf 'CORE_INTERNAL_KEY="%s"\n' "$CORE_INTERNAL_KEY" >> "$file"
+          fi
+
+      - name: Build
+        run: |
+          if [ "${{ inputs.environment }}" = "production" ]; then
+            vercel build --prod --token="$VERCEL_TOKEN"
+          else
+            vercel build --token="$VERCEL_TOKEN"
+          fi
+
+      - name: Deploy
+        id: deploy
+        run: |
+          if [ "${{ inputs.environment }}" = "production" ]; then
+            url=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          else
+            url=$(vercel deploy --prebuilt --token="$VERCEL_TOKEN")
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Alias staging domain
+        if: inputs.environment == 'staging' && vars.STOREFRONT_DOMAIN != ''
+        run: vercel alias set "${{ steps.deploy.outputs.url }}" "${{ vars.STOREFRONT_DOMAIN }}" --token="$VERCEL_TOKEN"
+
+      - name: Smoke check
+        if: vars.STOREFRONT_DOMAIN != ''
+        run: |
+          for path in / /health /products /checkout /account; do
+            url="https://${{ vars.STOREFRONT_DOMAIN }}$path"
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$url" || echo 000)
+            echo "$code $url"
+            if [ "$code" -lt 200 ] || [ "$code" -ge 400 ]; then
+              echo "::error::$url returned $code"
+              exit 1
+            fi
+          done

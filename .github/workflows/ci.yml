@@ -1,0 +1,352 @@
+name: CI/CD
+
+on:
+  pull_request:
+    branches: [main, staging]
+  push:
+    branches: [main, staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+# Cancel superseded PR and staging runs; never cancel production (main) deploys.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  # Always runs (no paths-ignore) so required branch-protection check `ci-ok` never hangs.
+  plan:
+    name: Affected Plan
+    runs-on: ubuntu-latest
+    outputs:
+      nx_base: ${{ steps.set-shas.outputs.base }}
+      nx_head: ${{ steps.set-shas.outputs.head }}
+      affected_projects: ${{ steps.affected.outputs.affected_projects }}
+      any_js: ${{ steps.affected.outputs.any_js }}
+      forge_affected: ${{ steps.affected.outputs.forge_affected }}
+      core_affected: ${{ steps.affected.outputs.core_affected }}
+      storefront_affected: ${{ steps.affected.outputs.storefront_affected }}
+      console_affected: ${{ steps.affected.outputs.console_affected }}
+      storybook_affected: ${{ steps.affected.outputs.storybook_affected }}
+      native_storybook_affected: ${{ steps.affected.outputs.native_storybook_affected }}
+      any_storybook: ${{ steps.affected.outputs.any_storybook }}
+      companion_affected: ${{ steps.affected.outputs.companion_affected }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Resolve base and head SHAs
+        id: set-shas
+        uses: nrwl/nx-set-shas@v5
+        with:
+          main-branch-name: ${{ github.event_name == 'pull_request' && github.base_ref || github.ref_name }}
+          workflow-id: ci.yml
+          last-successful-event: push
+
+      - name: Compute affected projects
+        id: affected
+        env:
+          NX_BASE: ${{ steps.set-shas.outputs.base }}
+          NX_HEAD: ${{ steps.set-shas.outputs.head }}
+        run: node infra/scripts/ci/affected-targets.mjs
+
+  js-checks:
+    name: JS/TS Checks (Lint, Typecheck, Test, Build)
+    needs: [plan]
+    if: needs.plan.outputs.any_js == 'true'
+    runs-on: ubuntu-latest
+    env:
+      NX_BASE: ${{ needs.plan.outputs.nx_base }}
+      NX_HEAD: ${{ needs.plan.outputs.nx_head }}
+      SKIP_ENV_VALIDATION: 1
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:8000
+      CORE_API_URL: http://127.0.0.1:8000
+      CORE_INTERNAL_KEY: ci-placeholder-key-at-least-32-characters
+      NEXT_PUBLIC_DOMAIN: localhost:3000
+      STOREFRONT_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Restore Nx Cache
+        uses: actions/cache@v4
+        with:
+          path: .nx/cache
+          key: ${{ runner.os }}-nx-${{ hashFiles('nx.json', 'pnpm-lock.yaml') }}-${{ github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-nx-${{ hashFiles('nx.json', 'pnpm-lock.yaml') }}-${{ github.ref_name }}-
+            ${{ runner.os }}-nx-${{ hashFiles('nx.json', 'pnpm-lock.yaml') }}-
+
+      - name: Run affected JS/TS checks
+        run: pnpm exec nx affected -t lint typecheck test build --exclude=timmbr-forge --parallel=3
+
+      - name: Core import smoke check
+        if: needs.plan.outputs.core_affected == 'true'
+        run: pnpm exec nx run @timmbr/core:smoke:import
+
+  storybook-checks:
+    name: Storybook Build Verification
+    needs: [plan]
+    if: needs.plan.outputs.any_storybook == 'true'
+    runs-on: ubuntu-latest
+    env:
+      NX_BASE: ${{ needs.plan.outputs.nx_base }}
+      NX_HEAD: ${{ needs.plan.outputs.nx_head }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Restore Nx Cache
+        uses: actions/cache@v4
+        with:
+          path: .nx/cache
+          key: ${{ runner.os }}-nx-sb-${{ hashFiles('nx.json', 'pnpm-lock.yaml') }}-${{ github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-nx-sb-${{ hashFiles('nx.json', 'pnpm-lock.yaml') }}-${{ github.ref_name }}-
+            ${{ runner.os }}-nx-sb-${{ hashFiles('nx.json', 'pnpm-lock.yaml') }}-
+
+      - name: Verify affected Storybook builds
+        run: pnpm exec nx affected -t build-storybook --parallel=2
+
+  rust-checks:
+    name: Rust Checks (timmbr-forge)
+    needs: [plan]
+    if: needs.plan.outputs.forge_affected == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Automatically honors root rust-toolchain.toml (pinned 1.97.1 + rustfmt, clippy)
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: '. -> target/nx/build, target/nx/clippy, target/nx/test'
+
+      - name: Run Forge fmt, clippy, test, build via Nx
+        run: pnpm exec nx run-many -t fmt lint test build --projects=timmbr-forge
+
+  core-migrations:
+    name: Core Prisma Migrations Check
+    needs: [plan]
+    if: needs.plan.outputs.core_affected == 'true'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: timmbr_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ci" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/timmbr_ci
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Apply migrations to empty database
+        run: pnpm --filter @timmbr/core exec prisma migrate deploy
+
+      - name: Verify schema matches migrations
+        run: |
+          set +e
+          pnpm --filter @timmbr/core exec prisma migrate diff --from-config-datasource --to-schema prisma --exit-code
+          code=$?
+          if [ "$code" = "2" ]; then
+            echo "::error::services/core/prisma schema has changes without a migration."
+          fi
+          exit $code
+
+  storefront-smoke:
+    name: Storefront Playwright Smoke (@smoke)
+    needs: [plan, js-checks]
+    if: needs.plan.outputs.storefront_affected == 'true'
+    runs-on: ubuntu-latest
+    env:
+      SKIP_ENV_VALIDATION: 1
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:9
+      CORE_API_URL: http://127.0.0.1:9
+      CORE_INTERNAL_KEY: ci-placeholder-key-at-least-32-characters
+      NEXT_PUBLIC_DOMAIN: localhost:3000
+      STOREFRONT_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build DS & Storefront packages
+        run: pnpm exec nx run @timmbr/storefront:build
+
+      - name: Install Playwright Chromium
+        run: pnpm --filter @timmbr/storefront exec playwright install --with-deps chromium
+
+      - name: Run @smoke suite
+        run: pnpm --filter @timmbr/storefront test:smoke
+
+  # Single required status check for branch protection.
+  # Strictly requires `plan` to succeed and every check job to be `success` or `skipped`.
+  ci-ok:
+    name: CI OK
+    needs: [plan, js-checks, storybook-checks, rust-checks, core-migrations, storefront-smoke]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate plan and verification results
+        env:
+          PLAN_RESULT: ${{ needs.plan.result }}
+          JS_RESULT: ${{ needs.js-checks.result }}
+          SB_RESULT: ${{ needs.storybook-checks.result }}
+          RUST_RESULT: ${{ needs.rust-checks.result }}
+          PRISMA_RESULT: ${{ needs.core-migrations.result }}
+          SMOKE_RESULT: ${{ needs.storefront-smoke.result }}
+        run: |
+          if [ "$PLAN_RESULT" != "success" ]; then
+            echo "::error::Affected plan job did not succeed (result: $PLAN_RESULT)."
+            exit 1
+          fi
+          for name_res in "js-checks:$JS_RESULT" "storybook-checks:$SB_RESULT" "rust-checks:$RUST_RESULT" "core-migrations:$PRISMA_RESULT" "storefront-smoke:$SMOKE_RESULT"; do
+            name="${name_res%%:*}"
+            res="${name_res##*:}"
+            if [ "$res" != "success" ] && [ "$res" != "skipped" ]; then
+              echo "::error::Required check '$name' ended with status: $res"
+              exit 1
+            fi
+          done
+          echo "All required checks passed (affected: ${{ needs.plan.outputs.affected_projects }})."
+
+  # --- Gated Deployments (ONLY run on push to staging/main AFTER ci-ok succeeds) ---
+
+  deploy-storefront:
+    name: Deploy Storefront
+    needs: [plan, ci-ok]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') && needs.plan.outputs.storefront_affected == 'true'
+    uses: ./.github/workflows/_deploy-storefront.yml
+    with:
+      environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+    secrets: inherit
+
+  deploy-console:
+    name: Deploy Console
+    needs: [plan, ci-ok]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') && needs.plan.outputs.console_affected == 'true'
+    uses: ./.github/workflows/_deploy-console.yml
+    with:
+      environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+    secrets: inherit
+
+  deploy-storybook-web:
+    name: Deploy Web Storybook
+    needs: [plan, ci-ok]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') && needs.plan.outputs.storybook_affected == 'true'
+    uses: ./.github/workflows/_deploy-storybook.yml
+    with:
+      project: '@timmbr/storybook'
+      project_var_key: 'VERCEL_PROJECT_ID_STORYBOOK'
+      environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+    secrets: inherit
+
+  deploy-storybook-native:
+    name: Deploy Native-Preview Storybook
+    needs: [plan, ci-ok]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') && needs.plan.outputs.native_storybook_affected == 'true'
+    uses: ./.github/workflows/_deploy-storybook.yml
+    with:
+      project: '@timmbr/native-storybook'
+      project_var_key: 'VERCEL_PROJECT_ID_NATIVE_STORYBOOK'
+      environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+    secrets: inherit
+
+  deploy-core:
+    name: Deploy Core (Render)
+    needs: [plan, ci-ok]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') && needs.plan.outputs.core_affected == 'true'
+    uses: ./.github/workflows/_deploy-core.yml
+    with:
+      environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+    secrets: inherit
+
+  deploy-forge:
+    name: Deploy Forge (Render)
+    needs: [plan, ci-ok]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') && needs.plan.outputs.forge_affected == 'true'
+    uses: ./.github/workflows/_deploy-forge.yml
+    with:
+      environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+    secrets: inherit

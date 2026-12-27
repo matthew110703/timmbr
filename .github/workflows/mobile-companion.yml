@@ -1,0 +1,54 @@
+name: Mobile Companion (EAS Build)
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Target platform'
+        type: choice
+        options: [android, ios, all]
+        default: android
+      profile:
+        description: 'EAS build profile'
+        type: choice
+        options: [development, preview, production]
+        default: preview
+  push:
+    tags:
+      - 'companion-v*'
+
+jobs:
+  verify-and-build:
+    name: Companion Verify & EAS Build
+    runs-on: ubuntu-latest
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Verify Companion lint, typecheck, test
+        run: pnpm exec nx run-many -t lint typecheck test --projects=@timmbr/companion
+
+      - name: Setup Expo & EAS CLI
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Trigger EAS Build (from apps/companion)
+        working-directory: apps/companion
+        run: |
+          platform="${{ inputs.platform || 'all' }}"
+          profile="${{ inputs.profile || 'production' }}"
+          eas build --platform "$platform" --profile "$profile" --non-interactive --no-wait

@@ -1,0 +1,65 @@
+name: Deploy Core (Reusable — Render)
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: 'staging | production'
+        type: string
+        required: true
+
+jobs:
+  deploy:
+    name: Core → ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ vars.CORE_API_URL }}
+    concurrency:
+      group: deploy-core-${{ inputs.environment }}
+      cancel-in-progress: false
+    env:
+      RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL_CORE }}
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+      CORE_API_URL: ${{ vars.CORE_API_URL }}
+    steps:
+      - name: Check configuration
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ] || [ -z "$CORE_API_URL" ]; then
+            echo "::error::Missing RENDER_DEPLOY_HOOK_URL_CORE (secret) or CORE_API_URL (variable)."
+            exit 1
+          fi
+
+      - name: Trigger Render deploy pinned to commit
+        id: trigger
+        run: |
+          response=$(curl -fsS -X POST "${RENDER_DEPLOY_HOOK_URL}&ref=${GITHUB_SHA}")
+          deploy_id=$(jq -r '.deploy.id // empty' <<< "$response")
+          service_id=$(sed -nE 's|.*/deploy/(srv-[^?]+).*|\1|p' <<< "$RENDER_DEPLOY_HOOK_URL")
+          echo "deploy_id=$deploy_id" >> "$GITHUB_OUTPUT"
+          echo "service_id=$service_id" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for deploy to go live
+        if: env.RENDER_API_KEY != '' && steps.trigger.outputs.deploy_id != ''
+        timeout-minutes: 20
+        run: |
+          url="https://api.render.com/v1/services/${{ steps.trigger.outputs.service_id }}/deploys/${{ steps.trigger.outputs.deploy_id }}"
+          while true; do
+            status=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "$url" | jq -r '.status')
+            echo "$(date +%T) $status"
+            case "$status" in
+              live) exit 0 ;;
+              *failed|canceled|deactivated) echo "::error::Render deploy ended with status: $status" && exit 1 ;;
+            esac
+            sleep 15
+          done
+
+      - name: Health check
+        run: |
+          for i in $(seq 1 18); do
+            if curl -fsS --max-time 20 "${CORE_API_URL%/}/health"; then
+              echo && exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::${CORE_API_URL%/}/health did not return 200" && exit 1

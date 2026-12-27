@@ -1,0 +1,69 @@
+name: Deploy Storybook (Reusable)
+
+# Deploys either @timmbr/storybook (web DS) or @timmbr/native-storybook (web-rendered
+# preview of @timmbr/native-ui) independently when that project is affected.
+
+on:
+  workflow_call:
+    inputs:
+      project:
+        description: '@timmbr/storybook | @timmbr/native-storybook'
+        type: string
+        required: true
+      project_var_key:
+        description: 'VERCEL_PROJECT_ID_STORYBOOK | VERCEL_PROJECT_ID_NATIVE_STORYBOOK'
+        type: string
+        required: true
+      environment:
+        description: 'staging | production'
+        type: string
+        required: true
+
+jobs:
+  deploy:
+    name: ${{ inputs.project }} → ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      ALL_VARS: ${{ toJSON(vars) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Resolve Vercel Project ID
+        run: |
+          project_id=$(jq -r --arg k "${{ inputs.project_var_key }}" '.[$k] // empty' <<< "$ALL_VARS")
+          if [ -z "$VERCEL_ORG_ID" ] || [ -z "$project_id" ] || [ -z "$VERCEL_TOKEN" ]; then
+            echo "::error::Missing VERCEL_ORG_ID, ${{ inputs.project_var_key }}, or VERCEL_TOKEN."
+            exit 1
+          fi
+          echo "VERCEL_PROJECT_ID=$project_id" >> "$GITHUB_ENV"
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Pull, build, and deploy static Storybook
+        id: deploy
+        run: |
+          if [ "${{ inputs.environment }}" = "production" ]; then
+            vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+            vercel build --prod --token="$VERCEL_TOKEN"
+            url=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          else
+            vercel pull --yes --environment=preview --git-branch=staging --token="$VERCEL_TOKEN"
+            vercel build --token="$VERCEL_TOKEN"
+            url=$(vercel deploy --prebuilt --token="$VERCEL_TOKEN")
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
