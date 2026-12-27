@@ -1,0 +1,63 @@
+{
+  "name": "timmbr-forge",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "services/forge/src",
+  "tags": ["scope:backend", "type:service", "platform:rust"],
+  "targets": {
+    "fmt": {
+      "executor": "nx:run-commands",
+      "inputs": ["default", "rustGlobals"],
+      "cache": true,
+      "options": {
+        "command": "cargo fmt -p timmbr-forge -- --check"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "inputs": ["default", "rustGlobals"],
+      "cache": true,
+      "options": {
+        "command": "cargo clippy -p timmbr-forge --all-targets --all-features -- -D warnings",
+        "env": {
+          "CARGO_TARGET_DIR": "target/nx/clippy"
+        }
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "inputs": ["default", "rustGlobals"],
+      "cache": true,
+      "options": {
+        "command": "cargo test -p timmbr-forge --all-targets --all-features",
+        "env": {
+          "CARGO_TARGET_DIR": "target/nx/test"
+        }
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "production",
+        "{projectRoot}/Cargo.toml",
+        "{projectRoot}/migrations/**/*",
+        "rustGlobals"
+      ],
+      "outputs": ["{workspaceRoot}/target/nx/build/release/timmbr-forge"],
+      "cache": true,
+      "options": {
+        "command": "cargo build -p timmbr-forge --release",
+        "env": {
+          "CARGO_TARGET_DIR": "target/nx/build"
+        }
+      }
+    },
+    "dev": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "cargo run -p timmbr-forge"
+      }
+    }
+  }
+}
