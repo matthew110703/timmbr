@@ -11,6 +11,7 @@ dist/
 **/storybook-static/
 **/coverage/
 *.tsbuildinfo
+**/next-env.d.ts
 
 # Rust Cargo build artifacts
 target/

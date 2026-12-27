@@ -4,6 +4,7 @@ dist
 .next
 storybook-static
 target
+**/next-env.d.ts
 pnpm-lock.yaml
 Cargo.lock
 infra/backups
