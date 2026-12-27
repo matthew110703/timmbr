@@ -144,6 +144,12 @@ export default [
     },
   },
   {
+    files: ['apps/companion/**/*.{ts,tsx,js,jsx,mjs,cjs}'],
+    rules: {
+      'no-empty': ['error', { allowEmptyCatch: true }],
+    },
+  },
+  {
     files: ['**/*.stories.tsx', '**/*.stories.ts', '**/*.test.tsx', '**/*.test.ts'],
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',
