@@ -41,7 +41,7 @@
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx,mjs,cjs}": [
-      "eslint --fix",
+      "node infra/scripts/hooks/lint-staged-eslint.mjs",
       "prettier --write"
     ],
     "*.{json,md,css,yaml,yml}": [

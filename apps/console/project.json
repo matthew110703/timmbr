@@ -1,0 +1,15 @@
+{
+  "name": "@timmbr/console",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/console/src",
+  "tags": ["scope:console", "type:app", "platform:web"],
+  "targets": {
+    "typecheck": {
+      "dependsOn": ["^build"]
+    },
+    "build": {
+      "dependsOn": ["^build", "typecheck"]
+    }
+  }
+}

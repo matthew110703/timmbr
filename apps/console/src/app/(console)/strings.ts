@@ -1,0 +1,111 @@
+export const strings = {
+  branding: {
+    title: 'Timmbr Console',
+    subtitle: 'Commerce Control Plane',
+    logoAlt: 'Timmbr Logo',
+  },
+  nav: {
+    overview: 'Overview',
+    catalog: 'Catalog',
+    products: 'Products',
+    categories: 'Categories',
+    brands: 'Brands',
+    attributes: 'Attributes',
+    orders: 'Orders',
+    invoices: 'Invoices',
+    reviews: 'Reviews',
+    pages: 'Pages',
+    transactions: 'Transactions',
+    users: 'Users',
+    inventory: 'Inventory',
+    customers: 'Customers',
+  },
+  header: {
+    administration: 'Administration',
+    logout: 'Logout',
+  },
+  profile: {
+    viewProfile: 'View Profile',
+    logout: 'Logout',
+    logoutErrorTitle: 'Logout failed',
+    logoutErrorDescription: 'Unable to complete logout. Please try again.',
+    dialog: {
+      title: 'Account Profile',
+      description:
+        'Administrative account credentials, system identity details, and assigned permissions.',
+      close: 'Close',
+      detailsSection: 'Account Details',
+      permissionsSection: 'Assigned Permissions',
+      permissionsGrantedSuffix: 'granted',
+      masterAccessBadge: 'Unconditional Access',
+      masterAccessDescription:
+        'Master accounts hold full system privileges across all console modules and administrative actions.',
+      noPermissionsAssigned: 'No granular permissions are currently assigned to this account.',
+      tabs: {
+        details: 'Profile',
+        security: 'Security',
+      },
+      editProfile: {
+        title: 'Edit Display Name',
+        nameLabel: 'Full Name',
+        namePlaceholder: 'Enter your full name',
+        nameMinLength: 'Name must be at least 3 characters.',
+        nameMaxLength: 'Name must be at most 64 characters.',
+        save: 'Save Changes',
+        saving: 'Saving...',
+        success: 'Profile updated successfully.',
+        error: 'Failed to update profile.',
+      },
+      changePassword: {
+        title: 'Change Password',
+        description:
+          'Update your account password. Must be at least 8 characters with uppercase, number, and special character.',
+        currentLabel: 'Current Password',
+        newLabel: 'New Password',
+        confirmLabel: 'Confirm New Password',
+        mismatch: 'Passwords do not match.',
+        invalidFormat:
+          'Password must be at least 8 characters with uppercase, number, and special character.',
+        required: 'This field is required.',
+        submit: 'Update Password',
+        submitting: 'Updating...',
+        success: 'Password changed successfully.',
+        error: 'Failed to change password.',
+      },
+      sessions: {
+        title: 'Active Sessions',
+        description:
+          'Revoke all active refresh tokens across every browser and device. You will be signed out immediately.',
+        logoutAll: 'Sign Out All Devices',
+        loggingOutAll: 'Signing out...',
+        error: 'Failed to sign out of all devices.',
+      },
+      fields: {
+        id: 'Account ID',
+        name: 'Full Name',
+        email: 'Email Address',
+        phone: 'Phone Number',
+        role: 'Role',
+        status: 'Email Verification',
+        verified: 'Verified',
+        unverified: 'Unverified',
+        lastLogin: 'Last Login',
+        createdAt: 'Member Since',
+        updatedAt: 'Last Activity',
+        notProvided: 'Not provided',
+        never: 'Never',
+      },
+    },
+  },
+  footer: {
+    docs: 'Documentation',
+    support: 'Help & Support',
+  },
+  accessDenied: {
+    title: 'Access Denied',
+    description: 'You do not have permission to view or manage this administrative resource.',
+    backToOverview: 'Return to Overview',
+  },
+} as const;
+
+export type ConsoleLayoutStrings = typeof strings;

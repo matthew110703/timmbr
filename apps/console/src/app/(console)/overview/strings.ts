@@ -1,0 +1,38 @@
+export const strings = {
+  metadata: {
+    title: 'Overview | Timmbr Console',
+    description: 'Overview and metrics for the Timmbr commerce platform',
+  },
+  title: 'Overview',
+  subtitle: 'Live snapshot of orders, catalog inventory, and moderation queues.',
+  sections: {
+    orders: 'Fulfillment Pipeline',
+    catalogAndReviews: 'Catalog & Moderation',
+    recentOrders: 'Recent Paid Orders',
+    viewAllOrders: 'View all orders',
+  },
+  stats: {
+    newOrders: 'New Orders',
+    newOrdersHelp: 'Confirmed & awaiting acknowledgement',
+    processing: 'In Production',
+    processingHelp: 'Currently being manufactured',
+    outForDelivery: 'Out for Delivery',
+    outForDeliveryHelp: 'Shipped and in transit',
+    completed: 'Completed',
+    completedHelp: 'Delivered to customers',
+    activeProducts: 'Active Products',
+    productsHelp: (total: number, draft: number) => `${total} total · ${draft} draft`,
+    pendingReviews: 'Pending Reviews',
+    reviewsHelp: (published: number) => `${published} published`,
+  },
+  table: {
+    order: 'Order',
+    customer: 'Customer',
+    status: 'Status',
+    items: 'Items',
+    total: 'Total',
+    placed: 'Placed',
+    empty: 'No recent paid orders yet.',
+  },
+  noWidgets: 'No dashboard widgets are enabled for your current role permissions.',
+} as const;
