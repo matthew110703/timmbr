@@ -1,0 +1,6 @@
+{
+  "enabledPlugins": {
+    "notion@claude-plugins-official": true,
+    "postman@claude-plugins-official": true
+  }
+}

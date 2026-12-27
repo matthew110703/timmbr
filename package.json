@@ -1,0 +1,72 @@
+{
+  "name": "timmbr-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Timmbr unified polyglot monorepo (Nx + pnpm + Rust Cargo workspace)",
+  "packageManager": "pnpm@12.15.0",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=12.0.0"
+  },
+  "scripts": {
+    "doctor": "node infra/scripts/doctor.mjs",
+    "env:check": "node infra/scripts/doctor.mjs",
+    "infra": "node infra/scripts/infra.mjs status",
+    "infra:up": "node infra/scripts/infra.mjs up",
+    "infra:down": "node infra/scripts/infra.mjs down",
+    "infra:tools": "node infra/scripts/infra.mjs tools",
+    "infra:logs": "node infra/scripts/infra.mjs logs",
+    "infra:status": "node infra/scripts/infra.mjs status",
+    "db:restore:dump": "node infra/scripts/restore-neon-dump.mjs",
+    "dev:core": "nx run @timmbr/core:dev",
+    "dev:forge": "nx run timmbr-forge:dev",
+    "dev:console": "nx run @timmbr/console:dev",
+    "dev:storefront": "nx run @timmbr/storefront:dev",
+    "dev:companion": "pnpm --filter @timmbr/companion dev",
+    "dev:storybook": "nx run @timmbr/storybook:storybook",
+    "dev:native-storybook": "nx run @timmbr/native-storybook:storybook",
+    "build": "nx run-many -t build",
+    "build:affected": "nx affected -t build",
+    "lint": "nx run-many -t lint",
+    "typecheck": "nx run-many -t typecheck",
+    "test": "nx run-many -t test",
+    "test:e2e": "pnpm --filter @timmbr/storefront test:e2e",
+    "verify": "node infra/scripts/verify.mjs --affected",
+    "verify:all": "node infra/scripts/verify.mjs --all",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "graph": "nx graph",
+    "reset": "nx reset",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx,mjs,cjs}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,css,yaml,yml}": [
+      "prettier --write"
+    ],
+    "*.rs": [
+      "cargo fmt -- --check"
+    ]
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.0.0",
+    "@commitlint/config-conventional": "^21.0.0",
+    "@eslint/js": "^9.39.5",
+    "@nx/eslint-plugin": "24.2.1",
+    "@nx/expo": "24.2.1",
+    "@nx/storybook": "24.2.1",
+    "eslint": "catalog:",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^17.0.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.0.0",
+    "nx": "24.2.1",
+    "prettier": "catalog:",
+    "rimraf": "^6.0.1",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.40.0"
+  }
+}

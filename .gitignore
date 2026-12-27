@@ -1,0 +1,57 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Nx & build artifacts
+.nx/
+dist/
+**/dist/
+**/.next/
+**/out/
+**/storybook-static/
+**/coverage/
+*.tsbuildinfo
+
+# Rust Cargo build artifacts
+target/
+**/target/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Mobile / Expo native artifacts
+apps/companion/.expo/
+apps/companion/android/
+apps/companion/ios/
+apps/companion/dist-apk/
+apps/companion/dist-web/
+
+# Playwright & test artifacts
+**/playwright-report/
+**/test-results/
+
+# Local DB dumps & backups
+infra/backups/
+infra/*.dump
+**/*.dump
+
+# Vercel local links
+**/.vercel/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Legacy standalone repos kept side-by-side during migration (remove after cutover)
+/timmbr-core/
+/timmbr-forge/
+/timmbr-console/
+/timmbr-storefront/
+/timmbr-ds/
+/timmbr-companion/

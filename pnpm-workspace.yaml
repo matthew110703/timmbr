@@ -1,0 +1,34 @@
+packages:
+  - 'apps/*'
+  - 'services/core'
+  - 'packages/design-system/*'
+  - 'packages/storefront/*'
+  - 'packages/shared/*'
+  - 'packages/config/*'
+
+nodeLinker: isolated
+
+# Only genuinely version-aligned shared tooling (do NOT force React, TS, Tailwind, or Zod across incompatible runtimes)
+catalog:
+  eslint: '^9.39.5'
+  prettier: '^3.5.3'
+  vitest: '^3.0.7'
+
+allowBuilds:
+  '@nestjs/core': true
+  '@parcel/watcher': true
+  '@prisma/engines': true
+  '@scarf/scarf': true
+  '@swc/core': true
+  argon2: true
+  esbuild: true
+  msgpackr-extract: false
+  nx: true
+  prisma: true
+  sharp: false
+  unrs-resolver: true
+
+peerDependencyRules:
+  ignoreMissing:
+    - class-validator
+    - class-transformer

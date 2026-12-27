@@ -1,0 +1,17 @@
+# Legacy standalone repos kept untouched during migration
+timmbr-core/
+timmbr-forge/
+timmbr-console/
+timmbr-storefront/
+timmbr-ds/
+timmbr-companion/
+
+# Build & backup outputs
+target/
+dist/
+infra/backups/
+infra/*.dump
+apps/companion/android/
+apps/companion/ios/
+apps/companion/dist-apk/
+apps/companion/dist-web/
