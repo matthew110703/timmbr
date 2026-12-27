@@ -1,0 +1,12 @@
+{
+  "name": "@timmbr/icons",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "packages/design-system/icons/src",
+  "tags": ["scope:ds", "type:lib", "platform:universal"],
+  "targets": {
+    "typecheck": {
+      "dependsOn": ["^build"]
+    }
+  }
+}

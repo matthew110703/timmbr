@@ -1,0 +1,14 @@
+{
+  "name": "@timmbr/eslint-config",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared ESLint 9 flat configurations for Timmbr monorepo packages",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs"
+  },
+  "files": [
+    "index.mjs"
+  ]
+}

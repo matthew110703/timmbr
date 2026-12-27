@@ -1,0 +1,576 @@
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Typography Fonts */
+  --font-display: 'DM Serif Display', serif;
+  --font-sans: 'Manrope', sans-serif;
+  --font-title: 'Outfit', sans-serif;
+
+  /* Primary Palette (Warm Terra-cotta / Timber) */
+  --color-primary-50: #e0b29d;
+  --color-primary-100: #d9a289;
+  --color-primary-200: #d39375;
+  --color-primary-300: #cd8361;
+  --color-primary-400: #c6744e;
+  --color-primary-500: #c0643a;
+  --color-primary: #c0643a;
+  --color-primary-600: #ad5a34;
+  --color-primary-700: #9a502e;
+  --color-primary-800: #864629;
+  --color-primary-900: #733c23;
+  --color-primary-1000: #60321d;
+
+  /* Brand Alias mapped to Primary */
+  --color-brand-50: #e0b29d;
+  --color-brand-100: #d9a289;
+  --color-brand-200: #d39375;
+  --color-brand-300: #cd8361;
+  --color-brand-400: #c6744e;
+  --color-brand-500: #c0643a;
+  --color-brand: #c0643a;
+  --color-brand-600: #ad5a34;
+  --color-brand-700: #9a502e;
+  --color-brand-800: #864629;
+  --color-brand-900: #733c23;
+  --color-brand-950: #60321d;
+  --color-brand-1000: #60321d;
+
+  /* Backgrounds */
+  --color-bg-subtle: #ddd5ca;
+  --color-bg-1: #f5ede0;
+  --color-bg-2: #f7f1e6;
+
+  /* Greys (Neutral Scale) */
+  --color-grey-50: #ffffff;
+  --color-grey-100: #e7e7e7;
+  --color-grey-200: #cecece;
+  --color-grey-300: #b6b6b6;
+  --color-grey-400: #9d9d9d;
+  --color-grey-500: #858585;
+  --color-grey: #858585;
+  --color-grey-600: #6d6d6d;
+  --color-grey-700: #545454;
+  --color-grey-800: #3c3c3c;
+  --color-grey-900: #232323;
+  --color-grey-950: #141414;
+  --color-grey-1000: #0b0b0b;
+
+  /* Misc Palette (Dark Timber Surfaces & Warm Borders) */
+  --color-surface-dark: #1a1714;
+  --color-sand-muted: #b7aea2;
+  --color-border-warm: #e8dfd1;
+  --color-misc-surface-dark: #1a1714;
+  --color-misc-sand-muted: #b7aea2;
+  --color-misc-border-warm: #e8dfd1;
+
+  /* Semantic Colors */
+  --color-destructive: #dc2626;
+  --color-destructive-foreground: #ffffff;
+  --color-success: #059669;
+  --color-success-foreground: #ffffff;
+  --color-warning: #d97706;
+  --color-warning-foreground: #ffffff;
+  --color-info: #2563eb;
+  --color-info-foreground: #ffffff;
+
+  /* Radiuses */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+
+  /* Animations */
+  --animate-accordion-down: accordion-down 0.2s ease-out;
+  --animate-accordion-up: accordion-up 0.2s ease-out;
+  --animate-fade-in: fade-in 0.15s ease-out;
+  --animate-fade-out: fade-out 0.15s ease-in;
+  --animate-scale-in: scale-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-scale-out: scale-out 0.15s ease-in;
+  --animate-dialog-scale-in: dialog-scale-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  --animate-dialog-scale-out: dialog-scale-out 0.15s ease-in forwards;
+  --animate-tab-slide: tab-slide 0.2s ease-out;
+  --animate-indeterminate-bar: indeterminate-bar 1.8s infinite ease-in-out;
+  --animate-slide-in-from-right: slide-in-from-right 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-slide-out-to-right: slide-out-to-right 0.2s ease-in;
+  --animate-slide-in-from-left: slide-in-from-left 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-slide-out-to-left: slide-out-to-left 0.2s ease-in;
+  --animate-slide-in-from-top: slide-in-from-top 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-slide-out-to-top: slide-out-to-top 0.2s ease-in;
+  --animate-slide-in-from-bottom: slide-in-from-bottom 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-slide-out-to-bottom: slide-out-to-bottom 0.2s ease-in;
+  --animate-shimmer: shimmer 1.5s infinite linear;
+
+  @keyframes accordion-down {
+    from {
+      height: 0;
+      opacity: 0;
+    }
+    to {
+      height: var(--radix-accordion-content-height, auto);
+      opacity: 1;
+    }
+  }
+
+  @keyframes accordion-up {
+    from {
+      height: var(--radix-accordion-content-height, auto);
+      opacity: 1;
+    }
+    to {
+      height: 0;
+      opacity: 0;
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes fade-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes scale-in {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes scale-out {
+    from {
+      opacity: 1;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+  }
+
+  @keyframes slide-in-from-right {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes slide-out-to-right {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+
+  @keyframes slide-in-from-left {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes slide-out-to-left {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-100%);
+    }
+  }
+
+  @keyframes slide-in-from-top {
+    from {
+      transform: translateY(-100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes slide-out-to-top {
+    from {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(-100%);
+    }
+  }
+
+  @keyframes slide-in-from-bottom {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes slide-out-to-bottom {
+    from {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(100%);
+    }
+  }
+
+  @keyframes dialog-scale-in {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes dialog-scale-out {
+    from {
+      opacity: 1;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+  }
+
+  @keyframes tab-slide {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes indeterminate-bar {
+    0% {
+      left: -35%;
+      right: 100%;
+    }
+    60% {
+      left: 100%;
+      right: -90%;
+    }
+    100% {
+      left: 100%;
+      right: -90%;
+    }
+  }
+
+  @keyframes shimmer {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(100%);
+    }
+  }
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #0b0b0b;
+  --card: #ffffff;
+  --card-foreground: #0b0b0b;
+  --popover: #ffffff;
+  --popover-foreground: #0b0b0b;
+  --primary: #c0643a;
+  --primary-foreground: #ffffff;
+  --secondary: #f5ede0;
+  --secondary-foreground: #60321d;
+  --muted: #ddd5ca;
+  --muted-foreground: #6d6d6d;
+  --accent: #f7f1e6;
+  --accent-foreground: #60321d;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: #e7e7e7;
+  --input: #e7e7e7;
+  --ring: #c0643a;
+}
+
+.dark {
+  --background: #0b0b0b;
+  --foreground: #f7f1e6;
+  --card: #232323;
+  --card-foreground: #f7f1e6;
+  --popover: #232323;
+  --popover-foreground: #f7f1e6;
+  --primary: #c0643a;
+  --primary-foreground: #ffffff;
+  --secondary: #3c3c3c;
+  --secondary-foreground: #f5ede0;
+  --muted: #3c3c3c;
+  --muted-foreground: #9d9d9d;
+  --accent: #3c3c3c;
+  --accent-foreground: #f5ede0;
+  --destructive: #7f1d1d;
+  --destructive-foreground: #f7f1e6;
+  --border: #3c3c3c;
+  --input: #3c3c3c;
+  --ring: #c0643a;
+}
+
+/* ─── Semantic colour tokens ──────────────────────────────────────────────────
+   Light/dark values live in :root / .dark below; registering them here makes
+   `text-foreground`, `bg-card`, `border-border`, … real utilities that follow
+   the active theme. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+/* ─── Typography scale ────────────────────────────────────────────────────────
+   Each token sets family, size, line-height and default weight. They are
+   Tailwind utilities (layered), so `font-medium`, `leading-*` and
+   `tracking-*` placed alongside them still win. Plain body/caption sizes
+   inherit weight; named weights (-medium, -semibold, -light) set it. */
+@utility text-h1 {
+  font-family: var(--font-display);
+  font-size: 64px;
+  line-height: var(--tw-leading, 1.3);
+  font-weight: var(--tw-font-weight, 400);
+}
+@utility text-h2 {
+  font-family: var(--font-display);
+  font-size: 48px;
+  line-height: var(--tw-leading, 1.3);
+  font-weight: var(--tw-font-weight, 400);
+}
+@utility text-h3 {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: var(--tw-leading, 1.3);
+  font-weight: var(--tw-font-weight, 400);
+}
+@utility text-h4 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: var(--tw-leading, 1.3);
+  font-weight: var(--tw-font-weight, 400);
+  letter-spacing: var(--tw-tracking, -0.02em);
+}
+@utility text-h5 {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: var(--tw-leading, 1.3);
+  font-weight: var(--tw-font-weight, 400);
+}
+@utility text-h6 {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: var(--tw-leading, 1.3);
+  font-weight: var(--tw-font-weight, 400);
+}
+@utility text-page-title {
+  font-family: var(--font-title);
+  font-size: 48px;
+  line-height: var(--tw-leading, 1.3);
+  font-weight: var(--tw-font-weight, 700);
+}
+@utility text-subtitle-1 {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: var(--tw-leading, 1.3);
+  font-weight: var(--tw-font-weight, 600);
+}
+@utility text-subtitle-2 {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: var(--tw-leading, 1.3);
+  font-weight: var(--tw-font-weight, 600);
+}
+@utility text-body-1 {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: var(--tw-leading, 1.3);
+}
+@utility text-body-2 {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: var(--tw-leading, 1.3);
+}
+@utility text-body-2-medium {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: var(--tw-leading, 1.3);
+  font-weight: var(--tw-font-weight, 500);
+}
+@utility text-body-2-semibold {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: var(--tw-leading, 1.3);
+  font-weight: var(--tw-font-weight, 600);
+}
+@utility text-body-2-light {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: var(--tw-leading, 1.3);
+  font-weight: var(--tw-font-weight, 300);
+}
+@utility text-body-3 {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: var(--tw-leading, 1.3);
+}
+@utility text-body-3-light {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: var(--tw-leading, 1.3);
+  font-weight: var(--tw-font-weight, 300);
+}
+/* Fine print: nav/footer labels, badges */
+@utility text-caption-lg {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: var(--tw-leading, 1.3);
+}
+@utility text-caption {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  line-height: var(--tw-leading, 1.3);
+}
+
+:root[data-animations-disabled='true'] * {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+/* Suppress browser default autofill / autocomplete background & text styling */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+textarea:-webkit-autofill,
+textarea:-webkit-autofill:hover,
+textarea:-webkit-autofill:focus,
+textarea:-webkit-autofill:active,
+select:-webkit-autofill,
+select:-webkit-autofill:hover,
+select:-webkit-autofill:focus,
+select:-webkit-autofill:active,
+input:autofill,
+textarea:autofill,
+select:autofill {
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: currentColor !important;
+  caret-color: currentColor !important;
+  transition: background-color 5000000s ease-in-out 0s !important;
+  box-shadow: none !important;
+}
+
+input:-moz-autofill,
+input:-moz-autofill-preview,
+textarea:-moz-autofill,
+select:-moz-autofill {
+  filter: none !important;
+  background-color: transparent !important;
+  color: inherit !important;
+}
+
+/* React DayPicker (@daypicker/react) token bridge */
+.rdp-root {
+  --rdp-accent-color: var(--primary);
+  --rdp-accent-background-color: color-mix(in srgb, var(--primary) 16%, var(--background));
+  --rdp-day_button-border-radius: var(--radius-sm);
+  --rdp-day_button-height: 2.5rem;
+  --rdp-day_button-width: 2.5rem;
+  --rdp-day-height: 2.625rem;
+  --rdp-day-width: 2.625rem;
+  --rdp-selected-border: 1px solid var(--primary);
+  --rdp-today-color: var(--primary);
+  --rdp-gradient-direction: 90deg;
+  --rdp-range_middle-background-color: color-mix(in srgb, var(--primary) 20%, var(--background));
+  --rdp-range_middle-color: var(--foreground);
+  --rdp-range_start-color: var(--primary-foreground);
+  --rdp-range_end-color: var(--primary-foreground);
+  --rdp-range_start-background: linear-gradient(
+    var(--rdp-gradient-direction),
+    transparent 50%,
+    var(--rdp-range_middle-background-color) 50%
+  );
+  --rdp-range_end-background: linear-gradient(
+    var(--rdp-gradient-direction),
+    var(--rdp-range_middle-background-color) 50%,
+    transparent 50%
+  );
+  --rdp-range_start-date-background-color: var(--primary);
+  --rdp-range_end-date-background-color: var(--primary);
+  --rdp-disabled-opacity: 0.4;
+  --rdp-outside-opacity: 0.45;
+  --rdp-weekday-opacity: 0.85;
+  --rdp-animation_duration: 0.2s;
+  --rdp-animation_timing: cubic-bezier(0.16, 1, 0.3, 1);
+  font-family: var(--font-sans);
+  color: var(--foreground);
+}
+
+/* Endpoints: primary pill on the button only (cell keeps half-cell gradient). */
+.rdp-timmbr.rdp-root .rdp-selected:not(.rdp-range_middle) .rdp-day_button,
+.rdp-timmbr.rdp-root .rdp-range_start .rdp-day_button,
+.rdp-timmbr.rdp-root .rdp-range_end .rdp-day_button {
+  color: var(--primary-foreground);
+  background-color: var(--primary);
+}
+
+/* Middle trail: light band + dark text. Must beat selected white-text styles. */
+.rdp-timmbr.rdp-root .rdp-range_middle {
+  background-color: var(--rdp-range_middle-background-color);
+  color: var(--foreground);
+}
+
+.rdp-timmbr.rdp-root .rdp-selected.rdp-range_middle {
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.rdp-timmbr.rdp-root .rdp-range_middle .rdp-day_button,
+.rdp-timmbr.rdp-root .rdp-range_middle .rdp-day_button:hover {
+  background-color: transparent;
+  border: unset;
+  border-radius: 0;
+  color: var(--foreground);
+  font-size: inherit;
+  font-weight: 400;
+}

@@ -1,0 +1,6 @@
+{
+  "name": "@timmbr/eslint-config",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "tags": ["scope:config", "type:config", "platform:universal"]
+}

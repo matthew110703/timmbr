@@ -1,0 +1,7 @@
+{
+  "name": "@timmbr/theme",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "packages/design-system/theme/src",
+  "tags": ["scope:ds", "type:lib", "platform:universal"]
+}
