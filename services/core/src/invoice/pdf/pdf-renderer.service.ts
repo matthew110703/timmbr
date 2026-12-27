@@ -140,7 +140,7 @@ export class PdfRendererService implements OnApplicationShutdown {
     // #region agent log
     const executablePath = chromium.executablePath();
     // Playwright reads PLAYWRIGHT_BROWSERS_PATH itself; surface it for deploy diagnostics only.
-
+    // eslint-disable-next-line no-restricted-syntax
     const browsersPathEnv = process.env.PLAYWRIGHT_BROWSERS_PATH ?? null;
     const executableExists = existsSync(executablePath);
     const launchDiagnostics = {
