@@ -1,0 +1,162 @@
+export const strings = {
+  metadata: {
+    title: 'timmbr - Solid Wood Furniture & Artisan Living',
+    description:
+      'Handcrafted solid wood furniture, dining tables, seating, and bespoke home collections built to last generations.',
+  },
+  appName: 'timmbr',
+  branding: {
+    logoAlt: 'timmbr - Solid Wood Furniture',
+    miniLogoAlt: 'timmbr leaf icon',
+  },
+  header: {
+    search: {
+      placeholder: 'Search solid wood furniture, collections, artisanal pieces...',
+      ariaLabel: 'Search products',
+      recentTitle: 'Recent searches',
+      clearRecent: 'Clear',
+      removeRecent: (query: string) => `Remove “${query}” from recent searches`,
+      resultsTitle: 'Products',
+      noResults: 'No products match',
+      seeAll: (query: string) => `See all results for “${query}”`,
+    },
+    /** Category menu copy; the categories themselves come from timmbr-core. */
+    categoryNav: {
+      viewAll: (name: string) => `All ${name}`,
+      viewMore: 'View all',
+    },
+    actions: {
+      // Profile labels (LOGIN / first name) come from @timmbr/auth.
+      account: {
+        href: '/account',
+        /** Signed-in menu (desktop); "Log out" is added by @timmbr/auth. */
+        menu: [
+          { id: 'orders', label: 'My orders', href: '/account/orders' },
+          { id: 'account', label: 'Your account', href: '/account/security' },
+        ],
+      },
+      wishlist: {
+        label: 'WISH LIST',
+        ariaLabel: 'Wishlist',
+        href: '/account/wishlist',
+      },
+      cart: {
+        label: 'CART',
+        ariaLabel: 'Shopping Cart',
+        href: '/checkout',
+      },
+    },
+  },
+  hero: {
+    eyebrow: 'New Arrivals · Spring',
+    title: 'Furniture with roots',
+    description:
+      'Grown well, finished slowly, kept for life. Solid-wood pieces made by hand in our Portland workshop.',
+    bannerAlt: 'Handcrafted solid wood furniture living space',
+  },
+  perksAndOffers: {
+    title: 'Perks and Offers',
+    discount: {
+      prefix: 'FLAT',
+      symbol: '₹',
+      value: 9000,
+      suffix: 'OFF',
+      label: 'On Your 1st Purchase',
+    },
+  },
+  exploreCategories: {
+    title: 'Explore Categories',
+    viewAll: 'View All Categories',
+  },
+  trending: {
+    title: 'Trending',
+    description: 'Discover the pieces everyone’s loving',
+    shopNow: 'Shop Now',
+    /** Product card line when a product comes in several variants. */
+    options: '1+ Options',
+  },
+  consultation: {
+    title: 'Not sure where to start? Book a designer.',
+    eyebrow: 'Design services',
+    description:
+      "Consultation with a Timmbr interior designer. We'll plan your room, suggest pieces you can shop.",
+    cta: {
+      label: 'Book a free consultation',
+      path: '/consultation',
+    },
+    bannerAlt: 'Timmbr interior design consultation living room',
+  },
+  footer: {
+    tagline:
+      'Handcrafted solid wood furniture built with precision, finished slowly, and made to last generations.',
+    office: {
+      title: 'Registered Office:',
+      address:
+        'Timmbr Furnitures, SABN Kallappa Layout, Ashwini Extension, Chintamani, Karnataka 563125',
+    },
+    /** First section: the header's root categories (from timmbr-core). */
+    shopTitle: 'Shop',
+    sections: [
+      {
+        id: 'craft',
+        title: 'Craft',
+        items: [
+          { id: 'materials', label: 'Our materials', href: '/craft/materials' },
+          { id: 'workshop', label: 'The workshop', href: '/craft/workshop' },
+          {
+            id: 'sustainability',
+            label: 'Sustainability',
+            href: '/craft/sustainability',
+          },
+          { id: 'care', label: 'Care guide', href: '/craft/care-guide' },
+        ],
+      },
+      {
+        id: 'help',
+        title: 'Help',
+        items: [
+          { id: 'contact', label: 'Contact us', href: '/help/contact' },
+          {
+            id: 'shipping',
+            label: 'Shipping & delivery',
+            href: '/help/shipping',
+          },
+          {
+            id: 'warranty',
+            label: 'Warranty & returns',
+            href: '/help/warranty',
+          },
+          { id: 'trade', label: 'Trade & commercial', href: '/help/trade' },
+        ],
+      },
+    ],
+    socialTitle: 'Follow Us',
+    copyright: '© 2026 Timmbr Furniture Co. All rights reserved.',
+    legalLinks: [
+      { id: 'privacy', label: 'Privacy policy', href: '/legal/privacy' },
+      { id: 'terms', label: 'Terms of service', href: '/legal/terms' },
+      { id: 'cookies', label: 'Cookie preferences', href: '/legal/cookies' },
+    ],
+  },
+  notFound: {
+    pill: '404 · Route Not Found',
+    title: 'Page Not Found',
+    description: 'The requested URL was not found on this platform.',
+    ctaHome: 'Return to Home',
+  },
+  globalError: {
+    title: 'Global Application Error',
+    fallbackMessage: 'An unexpected error occurred in the shell ingress runtime.',
+    retryButton: 'Try Again',
+  },
+  auth: {
+    banner: {
+      title: 'FRESH',
+      subtitle: 'Arrivals August',
+      promoBadge: 'UPTO 20% OFF',
+      termsNotice: '*T&C Apply',
+    },
+  },
+} as const;
+
+export type ShellStrings = typeof strings;
