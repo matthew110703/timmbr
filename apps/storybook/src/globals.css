@@ -1,0 +1,16 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@daypicker/react/style.css';
+@import '@timmbr/theme/theme.css';
+
+@source "../../../packages/ui/src";
+@source "../../../packages/icons/src";
+@source "../../../packages/motion/src";
+
+body {
+  font-family: var(--font-sans, system-ui, sans-serif);
+  background-color: var(--background);
+  color: var(--foreground);
+  margin: 0;
+  padding: 0;
+}

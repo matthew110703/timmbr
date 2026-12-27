@@ -1,0 +1,8 @@
+{
+  "extends": "@timmbr/tsconfig/react-library.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["src", ".storybook", "../../packages/native-ui/src", "../../packages/theme/src"],
+  "exclude": ["../../packages/native-ui/src/native"]
+}
