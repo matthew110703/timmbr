@@ -1,0 +1,28 @@
+export const APP_ROUTES = {
+  PREFIX: {
+    ADMIN: 'admin',
+  },
+
+  AUTH: 'auth',
+  USER: 'user',
+  USERS: 'users',
+  CATEGORIES: 'categories',
+  BRANDS: 'brands',
+  PRODUCTS: 'products',
+  INVENTORY: 'inventory',
+  CART: 'cart',
+  WISHLIST: 'wishlist',
+  CHECKOUT: 'checkout',
+  ORDERS: 'orders',
+  INVOICES: 'invoices',
+  PAYMENTS: 'payments',
+  TRANSACTIONS: 'transactions',
+  WEBHOOKS: 'webhooks',
+  ADDRESSES: 'addresses',
+  GEO: 'geo',
+  MEDIA: 'media',
+  HEALTH: 'health',
+  PAGES: 'pages',
+  ATTRIBUTE_DEFINITIONS: 'attribute-definitions',
+  CATALOG: 'catalog',
+} as const;
