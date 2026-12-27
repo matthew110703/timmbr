@@ -1,0 +1,15 @@
+{
+  "name": "@timmbr/native-ui",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "packages/design-system/native-ui/src",
+  "tags": ["scope:ds", "type:lib", "platform:native"],
+  "targets": {
+    "typecheck": {
+      "dependsOn": ["^build"]
+    },
+    "test": {
+      "dependsOn": ["^build"]
+    }
+  }
+}

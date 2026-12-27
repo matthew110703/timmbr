@@ -1,0 +1,12 @@
+{
+  "name": "@timmbr/hooks",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "packages/design-system/hooks/src",
+  "tags": ["scope:ds", "type:lib", "platform:web"],
+  "targets": {
+    "typecheck": {
+      "dependsOn": ["^build"]
+    }
+  }
+}
