@@ -70,6 +70,7 @@ Read this index to select **only** the context relevant to the current request. 
   - `docs/architecture/api-contracts.md` — Core HTTP OpenAPI roadmap & Core↔Forge Redis Streams contract.
   - `docs/architecture/frontend-app-router.md` — Storefront & Console App Router layout and BFF structure.
   - `docs/deployment/ci-cd-and-runbooks.md` — GitHub Actions, rulesets, Environments, Vercel/Render deploys, rollback.
+  - `docs/testing/ci-policy.md` — CI verification layers, fail-closed gate semantics, flaky-test policy, cutover procedure.
   - `docs/development/workflows-and-hooks.md` — Unified `pnpm dev:*` launcher, Docker Compose, Husky hooks, Storybook/Expo.
   - `infra/env/README.md` — Canonical environment variables matrix & secret classification.
   - `docs/decisions/README.md` — Architecture Decision Records (ADRs).

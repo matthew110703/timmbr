@@ -1,0 +1,469 @@
+name: PR Validation
+
+# Phase 4 modular, fail-closed validation pipeline.
+# Runs alongside legacy `ci.yml` during parallel soak using the non-colliding
+# gate name `CI OK (Next)` so branch ruleset #30711519 keeps unambiguous `CI OK`
+# until cutover in Phase 4/5.
+#
+# Note: `workflow_dispatch` is diagnostic-only and NEVER authorizes deployment
+# (Phase 5 deployment workflows accept only push-triggered validation runs).
+
+on:
+  pull_request:
+    branches: [main, staging]
+  push:
+    branches: [main, staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Cancel superseded PR and staging runs; never cancel main branch validation.
+concurrency:
+  group: pr-validation-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  plan:
+    name: Affected Plan (Next)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      nx_base: ${{ steps.set-shas.outputs.base }}
+      nx_head: ${{ steps.set-shas.outputs.head }}
+      affected_projects: ${{ steps.affected.outputs.affected_projects }}
+      fallback_all: ${{ steps.affected.outputs.fallback_all }}
+      has_root_config_changes: ${{ steps.affected.outputs.has_root_config_changes }}
+      any_js: ${{ steps.affected.outputs.any_js }}
+      core_affected: ${{ steps.affected.outputs.core_affected }}
+      storefront_affected: ${{ steps.affected.outputs.storefront_affected }}
+      expect_security: ${{ steps.affected.outputs.expect_security }}
+      expect_infra: ${{ steps.affected.outputs.expect_infra }}
+      expect_js: ${{ steps.affected.outputs.expect_js }}
+      expect_storybook: ${{ steps.affected.outputs.expect_storybook }}
+      expect_rust: ${{ steps.affected.outputs.expect_rust }}
+      expect_prisma: ${{ steps.affected.outputs.expect_prisma }}
+      expect_smoke: ${{ steps.affected.outputs.expect_smoke }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Resolve base and head SHAs
+        id: set-shas
+        uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5.1.0
+        with:
+          main-branch-name: ${{ github.event_name == 'pull_request' && github.base_ref || github.ref_name }}
+          workflow-id: pr-validation.yml
+          last-successful-event: push
+
+      - name: Compute affected projects and expected jobs
+        id: affected
+        env:
+          NX_BASE: ${{ steps.set-shas.outputs.base }}
+          NX_HEAD: ${{ steps.set-shas.outputs.head }}
+        run: node infra/scripts/ci/affected-targets.mjs
+
+  security-and-workflows:
+    name: Security & Workflow Analysis
+    needs: [plan]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Run actionlint (pinned v1.7.12 + SHA256)
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz" -o /tmp/actionlint.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  /tmp/actionlint.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/actionlint.tar.gz -C /tmp actionlint
+          /tmp/actionlint -color
+
+      - name: Run zizmor (pinned v1.33.1)
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          inputs: .github/workflows
+          version: 1.33.1
+          config: .github/zizmor.yml
+          online-audits: false
+          advanced-security: false
+
+      - name: Run gitleaks (pinned v8.30.1 + SHA256)
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          CURRENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz" -o /tmp/gitleaks.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$BASE_SHA" ] && [ -n "$HEAD_SHA" ]; then
+            /tmp/gitleaks git --no-banner --redact --verbose --log-opts="${BASE_SHA}..${HEAD_SHA}" .
+          elif [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            /tmp/gitleaks git --no-banner --redact --verbose --log-opts="${BEFORE_SHA}..${CURRENT_SHA}" .
+          else
+            /tmp/gitleaks git --no-banner --redact --verbose --log-opts="-n 1 ${CURRENT_SHA}" .
+          fi
+
+      - name: Run GitHub Dependency Review (PRs)
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4
+        with:
+          fail-on-severity: high
+
+  infra-checks:
+    name: Infra, Launcher & Agent Hygiene Tests
+    needs: [plan]
+    if: needs.plan.outputs.expect_infra == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm test:infra
+
+  js-checks:
+    name: JS/TS Checks (Next)
+    needs: [plan]
+    if: needs.plan.outputs.expect_js == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      NX_BASE: ${{ needs.plan.outputs.nx_base }}
+      NX_HEAD: ${{ needs.plan.outputs.nx_head }}
+      FALLBACK_ALL: ${{ needs.plan.outputs.fallback_all }}
+      HAS_ROOT_CONFIG: ${{ needs.plan.outputs.has_root_config_changes }}
+      SKIP_ENV_VALIDATION: 1
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:8000
+      CORE_API_URL: http://127.0.0.1:8000
+      CORE_INTERNAL_KEY: ci-dummy-000000000000000000000000000
+      NEXT_PUBLIC_DOMAIN: localhost:3000
+      STOREFRONT_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma Client
+        if: needs.plan.outputs.core_affected == 'true'
+        run: pnpm --filter @timmbr/core exec prisma generate
+
+      - name: Restore Nx Cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .nx/cache
+          key: ${{ runner.os }}-nx-v2-${{ hashFiles('nx.json', 'pnpm-lock.yaml') }}-${{ github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-nx-v2-${{ hashFiles('nx.json', 'pnpm-lock.yaml') }}-${{ github.ref_name }}-
+            ${{ runner.os }}-nx-v2-${{ hashFiles('nx.json', 'pnpm-lock.yaml') }}-
+
+      - name: Run JS/TS lint, typecheck, test, and build
+        run: |
+          if [ "$FALLBACK_ALL" = "true" ] || [ "$HAS_ROOT_CONFIG" = "true" ]; then
+            pnpm exec nx run-many -t lint typecheck test build --exclude=timmbr-forge --parallel=3
+          else
+            pnpm exec nx affected -t lint typecheck test build --exclude=timmbr-forge --parallel=3
+          fi
+
+      - name: Core import smoke check
+        if: needs.plan.outputs.core_affected == 'true'
+        run: pnpm exec nx run @timmbr/core:smoke:import
+
+  storybook-checks:
+    name: Storybook Build Verification (Next)
+    needs: [plan]
+    if: needs.plan.outputs.expect_storybook == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      NX_BASE: ${{ needs.plan.outputs.nx_base }}
+      NX_HEAD: ${{ needs.plan.outputs.nx_head }}
+      FALLBACK_ALL: ${{ needs.plan.outputs.fallback_all }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Restore Nx Cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .nx/cache
+          key: ${{ runner.os }}-nx-sb-v2-${{ hashFiles('nx.json', 'pnpm-lock.yaml') }}-${{ github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-nx-sb-v2-${{ hashFiles('nx.json', 'pnpm-lock.yaml') }}-${{ github.ref_name }}-
+            ${{ runner.os }}-nx-sb-v2-${{ hashFiles('nx.json', 'pnpm-lock.yaml') }}-
+
+      - name: Verify affected Storybook builds
+        run: |
+          if [ "$FALLBACK_ALL" = "true" ]; then
+            pnpm exec nx run-many -t build-storybook --parallel=2
+          else
+            pnpm exec nx affected -t build-storybook --parallel=2
+          fi
+
+  rust-checks:
+    name: Rust Checks (Next)
+    needs: [plan]
+    if: needs.plan.outputs.expect_rust == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master (2026-12-10)
+        with:
+          toolchain: 1.97.1
+          components: rustfmt, clippy
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: '. -> target/nx/build, target/nx/clippy, target/nx/test'
+
+      - name: Run Forge fmt, clippy, test, build via Nx
+        run: pnpm exec nx run-many -t fmt lint test build --projects=timmbr-forge
+
+  core-migrations:
+    name: Core Prisma Migrations Check (Next)
+    needs: [plan]
+    if: needs.plan.outputs.expect_prisma == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: timmbr_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ci" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/timmbr_ci
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Apply migrations to empty database
+        run: pnpm --filter @timmbr/core exec prisma migrate deploy
+
+      - name: Verify schema matches migrations
+        run: |
+          set +e
+          pnpm --filter @timmbr/core exec prisma migrate diff --from-config-datasource --to-schema prisma --exit-code > /tmp/prisma-diff.log 2>&1
+          code=$?
+          cat /tmp/prisma-diff.log
+          if [ "$code" = "2" ]; then
+            echo "::error::services/core/prisma schema has changes without a migration."
+          fi
+          exit $code
+
+      - name: Upload migration diagnostic log on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: core-migration-diagnostics
+          path: /tmp/prisma-diff.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  storefront-smoke:
+    name: Storefront Playwright Smoke (Next)
+    needs: [plan, js-checks]
+    if: needs.plan.outputs.expect_smoke == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      SKIP_ENV_VALIDATION: 1
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:9
+      CORE_API_URL: http://127.0.0.1:9
+      CORE_INTERNAL_KEY: ci-dummy-000000000000000000000000000
+      NEXT_PUBLIC_DOMAIN: localhost:3000
+      STOREFRONT_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Restore Nx Cache from js-checks
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .nx/cache
+          key: ${{ runner.os }}-nx-v2-${{ hashFiles('nx.json', 'pnpm-lock.yaml') }}-${{ github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-nx-v2-${{ hashFiles('nx.json', 'pnpm-lock.yaml') }}-${{ github.ref_name }}-
+
+      - name: Build DS & Storefront packages (cache-accelerated)
+        run: pnpm exec nx run @timmbr/storefront:build
+
+      - name: Install Playwright Chromium
+        run: pnpm --filter @timmbr/storefront exec playwright install --with-deps chromium
+
+      - name: Run @smoke suite
+        run: pnpm --filter @timmbr/storefront test:smoke
+
+      - name: Upload Playwright diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: storefront-smoke-diagnostics
+          path: |
+            apps/storefront/playwright-report/
+            apps/storefront/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Strict fail-closed aggregate gate.
+  # Cross-checks every conditional job's actual result against plan's `expect_*` flag;
+  # an unexpectedly skipped, cancelled, or missing required job ALWAYS fails the gate.
+  ci-ok-next:
+    name: CI OK (Next)
+    needs:
+      - plan
+      - security-and-workflows
+      - infra-checks
+      - js-checks
+      - storybook-checks
+      - rust-checks
+      - core-migrations
+      - storefront-smoke
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Evaluate fail-closed gate
+        env:
+          RESULT_PLAN: ${{ needs.plan.result }}
+          EXPECT_SECURITY: ${{ needs.plan.outputs.expect_security }}
+          RESULT_SECURITY: ${{ needs.security-and-workflows.result }}
+          EXPECT_INFRA: ${{ needs.plan.outputs.expect_infra }}
+          RESULT_INFRA: ${{ needs.infra-checks.result }}
+          EXPECT_JS: ${{ needs.plan.outputs.expect_js }}
+          RESULT_JS: ${{ needs.js-checks.result }}
+          EXPECT_STORYBOOK: ${{ needs.plan.outputs.expect_storybook }}
+          RESULT_STORYBOOK: ${{ needs.storybook-checks.result }}
+          EXPECT_RUST: ${{ needs.plan.outputs.expect_rust }}
+          RESULT_RUST: ${{ needs.rust-checks.result }}
+          EXPECT_PRISMA: ${{ needs.plan.outputs.expect_prisma }}
+          RESULT_PRISMA: ${{ needs.core-migrations.result }}
+          EXPECT_SMOKE: ${{ needs.plan.outputs.expect_smoke }}
+          RESULT_SMOKE: ${{ needs.storefront-smoke.result }}
+        run: node infra/scripts/ci/evaluate-gate.mjs

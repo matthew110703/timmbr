@@ -19,11 +19,16 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: e2e-storefront-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   e2e:
     name: Full Playwright E2E
     if: github.event_name != 'pull_request' || github.event.label.name == 'run-e2e'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     env:
       SKIP_ENV_VALIDATION: 1
       NEXT_PUBLIC_API_URL: http://127.0.0.1:9
@@ -49,3 +54,14 @@ jobs:
       - run: pnpm exec nx run @timmbr/storefront:build
       - run: pnpm --filter @timmbr/storefront exec playwright install --with-deps chromium
       - run: pnpm --filter @timmbr/storefront test:e2e
+
+      - name: Upload Playwright diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: storefront-e2e-diagnostics
+          path: |
+            apps/storefront/playwright-report/
+            apps/storefront/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
