@@ -19,6 +19,9 @@ on:
         type: string
         required: true
 
+permissions:
+  contents: read
+
 jobs:
   deploy:
     name: ${{ inputs.project }} → ${{ inputs.environment }}
@@ -27,37 +30,41 @@ jobs:
       name: ${{ inputs.environment }}
       url: ${{ steps.deploy.outputs.url }}
     env:
+      DEPLOY_ENV: ${{ inputs.environment }}
+      PROJECT_VAR_KEY: ${{ inputs.project_var_key }}
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       ALL_VARS: ${{ toJSON(vars) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           run_install: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
           cache: pnpm
 
       - name: Resolve Vercel Project ID
         run: |
-          project_id=$(jq -r --arg k "${{ inputs.project_var_key }}" '.[$k] // empty' <<< "$ALL_VARS")
+          project_id=$(jq -r --arg k "$PROJECT_VAR_KEY" '.[$k] // empty' <<< "$ALL_VARS")
           if [ -z "$VERCEL_ORG_ID" ] || [ -z "$project_id" ] || [ -z "$VERCEL_TOKEN" ]; then
-            echo "::error::Missing VERCEL_ORG_ID, ${{ inputs.project_var_key }}, or VERCEL_TOKEN."
+            echo "::error::Missing VERCEL_ORG_ID, ${PROJECT_VAR_KEY}, or VERCEL_TOKEN."
             exit 1
           fi
           echo "VERCEL_PROJECT_ID=$project_id" >> "$GITHUB_ENV"
 
       - name: Install Vercel CLI
-        run: npm install --global vercel@latest
+        run: npm install --global vercel@69.10.0 # zizmor: ignore[adhoc-packages] pinned CLI version
 
       - name: Pull, build, and deploy static Storybook
         id: deploy
         run: |
-          if [ "${{ inputs.environment }}" = "production" ]; then
+          if [ "$DEPLOY_ENV" = "production" ]; then
             vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
             vercel build --prod --token="$VERCEL_TOKEN"
             url=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")

@@ -1,0 +1,7 @@
+# zizmor static security analysis configuration for .github/workflows/
+# Keep all high/medium/low workflow security audits active; document only
+# narrowly scoped suppressions where platform constraints apply.
+rules:
+  # GitHub Actions & actionlint use `./.github/workflows/...` for local reusable workflows.
+  self-repository:
+    disable: true

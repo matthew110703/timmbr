@@ -40,15 +40,16 @@ jobs:
       any_storybook: ${{ steps.affected.outputs.any_storybook }}
       companion_affected: ${{ steps.affected.outputs.companion_affected }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+          persist-credentials: false
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           run_install: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -57,7 +58,7 @@ jobs:
 
       - name: Resolve base and head SHAs
         id: set-shas
-        uses: nrwl/nx-set-shas@v5
+        uses: nrwl/nx-set-shas@e602fada7ad5987b0f7b1905e7a99ea1c661514c # v5.1.0
         with:
           main-branch-name: ${{ github.event_name == 'pull_request' && github.base_ref || github.ref_name }}
           workflow-id: ci.yml
@@ -85,15 +86,16 @@ jobs:
       NEXT_PUBLIC_DOMAIN: localhost:3000
       STOREFRONT_URL: http://localhost:3000
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+          persist-credentials: false
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           run_install: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -105,7 +107,7 @@ jobs:
         run: pnpm --filter @timmbr/core exec prisma generate
 
       - name: Restore Nx Cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: .nx/cache
           key: ${{ runner.os }}-nx-${{ hashFiles('nx.json', 'pnpm-lock.yaml') }}-${{ github.ref_name }}-${{ github.sha }}
@@ -129,15 +131,16 @@ jobs:
       NX_BASE: ${{ needs.plan.outputs.nx_base }}
       NX_HEAD: ${{ needs.plan.outputs.nx_head }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+          persist-credentials: false
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           run_install: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -145,7 +148,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Restore Nx Cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: .nx/cache
           key: ${{ runner.os }}-nx-sb-${{ hashFiles('nx.json', 'pnpm-lock.yaml') }}-${{ github.ref_name }}-${{ github.sha }}
@@ -162,15 +165,16 @@ jobs:
     if: needs.plan.outputs.forge_affected == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+          persist-credentials: false
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           run_install: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -179,10 +183,10 @@ jobs:
 
       # Automatically honors root rust-toolchain.toml (pinned 1.97.1 + rustfmt, clippy)
       - name: Install pinned Rust toolchain
-        uses: dtolnay/rust-toolchain@master
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master (2026-12-10)
 
       - name: Rust cache
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: '. -> target/nx/build, target/nx/clippy, target/nx/test'
 
@@ -208,13 +212,15 @@ jobs:
     env:
       DATABASE_URL: postgresql://ci:ci@localhost:5432/timmbr_ci
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           run_install: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -247,13 +253,15 @@ jobs:
       NEXT_PUBLIC_DOMAIN: localhost:3000
       STOREFRONT_URL: http://localhost:3000
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           run_install: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -285,6 +293,7 @@ jobs:
           RUST_RESULT: ${{ needs.rust-checks.result }}
           PRISMA_RESULT: ${{ needs.core-migrations.result }}
           SMOKE_RESULT: ${{ needs.storefront-smoke.result }}
+          AFFECTED_PROJECTS: ${{ needs.plan.outputs.affected_projects }}
         run: |
           if [ "$PLAN_RESULT" != "success" ]; then
             echo "::error::Affected plan job did not succeed (result: $PLAN_RESULT)."
@@ -298,11 +307,14 @@ jobs:
               exit 1
             fi
           done
-          echo "All required checks passed (affected: ${{ needs.plan.outputs.affected_projects }})."
+          echo "All required checks passed (affected: ${AFFECTED_PROJECTS})."
 
   # --- Gated Deployments (ONLY run on push to staging/main or manual deploy_all AFTER ci-ok succeeds) ---
   # Note: `always()` is required here because GitHub Actions' implicit `success()` checks
   # transitive ancestors of `ci-ok` and returns false whenever any unaffected check job was skipped.
+  # Note: `secrets: inherit` is required on same-repo reusable deploy calls because GitHub Actions
+  # forbids declaring `environment:` on a caller `uses:` job; environment-scoped secrets are resolved
+  # inside each `_deploy-*.yml` job's `environment:` context after branch/reviewer protection checks.
 
   deploy-storefront:
     name: Deploy Storefront
@@ -317,7 +329,7 @@ jobs:
     uses: ./.github/workflows/_deploy-storefront.yml
     with:
       environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
-    secrets: inherit
+    secrets: inherit # zizmor: ignore[secrets-inherit] needed for reusable-workflow environment secrets
 
   deploy-console:
     name: Deploy Console
@@ -332,7 +344,7 @@ jobs:
     uses: ./.github/workflows/_deploy-console.yml
     with:
       environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
-    secrets: inherit
+    secrets: inherit # zizmor: ignore[secrets-inherit] needed for reusable-workflow environment secrets
 
   deploy-storybook-web:
     name: Deploy Web Storybook
@@ -349,7 +361,7 @@ jobs:
       project: '@timmbr/storybook'
       project_var_key: 'VERCEL_PROJECT_ID_STORYBOOK'
       environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
-    secrets: inherit
+    secrets: inherit # zizmor: ignore[secrets-inherit] needed for reusable-workflow environment secrets
 
   deploy-storybook-native:
     name: Deploy Native-Preview Storybook
@@ -366,7 +378,7 @@ jobs:
       project: '@timmbr/native-storybook'
       project_var_key: 'VERCEL_PROJECT_ID_NATIVE_STORYBOOK'
       environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
-    secrets: inherit
+    secrets: inherit # zizmor: ignore[secrets-inherit] needed for reusable-workflow environment secrets
 
   deploy-core:
     name: Deploy Core (Render)
@@ -381,7 +393,7 @@ jobs:
     uses: ./.github/workflows/_deploy-core.yml
     with:
       environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
-    secrets: inherit
+    secrets: inherit # zizmor: ignore[secrets-inherit] needed for reusable-workflow environment secrets
 
   deploy-forge:
     name: Deploy Forge (Render)
@@ -396,4 +408,4 @@ jobs:
     uses: ./.github/workflows/_deploy-forge.yml
     with:
       environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
-    secrets: inherit
+    secrets: inherit # zizmor: ignore[secrets-inherit] needed for reusable-workflow environment secrets

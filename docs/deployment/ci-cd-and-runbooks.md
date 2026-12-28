@@ -55,7 +55,21 @@ Vercel supports native Git-connected monorepo builds with Root Directory + Ignor
 | **Env Variables (`staging` / `production`)** | `STOREFRONT_DOMAIN`, `CONSOLE_DOMAIN`, `CORE_API_URL`, `FORGE_API_URL`                                                                            |
 | **Repo / Env Secrets**                       | `VERCEL_TOKEN`, `CORE_INTERNAL_KEY`, `RENDER_DEPLOY_HOOK_URL_CORE`, `RENDER_DEPLOY_HOOK_URL_FORGE`, `RENDER_API_KEY`, `EXPO_TOKEN`                |
 
-## 6. Rollback Runbook & Legacy Archive
+## 6. Governance, Branch Rulesets & Environment Protections
+
+- **Branch Ruleset `#30711519` (`Protect main and staging`)**: Active on `~DEFAULT_BRANCH`, `staging`, and `main`. Requires PRs (`required_approving_review_count: 0` for solo-maintainer operability, dismiss stale reviews on push, require review thread resolution), strict up-to-date required status check `CI OK`, blocks force pushes and branch deletion, and configures `bypass_actors: []` (zero bypasses).
+- **CODEOWNERS (`.github/CODEOWNERS`)**: Advisory stewardship for critical paths (`.github/`, `infra/`, `AGENTS.md`, `.agents/`, Prisma/Forge migrations, auth, payments, shared contracts). Keep `require_code_owner_review: false` on ruleset `#30711519` while operating solo; enable only when a second authorized reviewer is added.
+- **GitHub Environments**:
+  - `staging`: restricted via custom branch policy to `staging` only (`can_admins_bypass: false`).
+  - `production`: restricted via custom branch policy to `main` only, requires explicit approval from `@matthew110703` (`prevent_self_review: false` for solo-maintainer operability; `can_admins_bypass: false`).
+- **Supply-Chain & Workflow Pinning**:
+  - All third-party GitHub Actions are pinned to immutable 40-character commit SHAs (maintained via `.github/dependabot.yml`).
+  - Deployment CLIs are pinned to reviewed versions (`vercel@69.10.0`, `eas-cli@28.5.0`) rather than floating `@latest`.
+  - `.github/workflows/security-baseline.yml` runs checksum-verified `actionlint`, pinned `zizmor`, checksum-verified `gitleaks`, and `actions/dependency-review-action`.
+  - GitHub Secret Scanning, Push Protection, and Dependabot vulnerability alerts + automated security updates are enabled.
+  - Note on `secrets: inherit`: GitHub Actions forbids `environment:` on a caller `uses:` job, so same-repo `_deploy-*.yml` calls keep `secrets: inherit` to resolve environment-scoped secrets inside the called job's `environment:` context. `VERCEL_TOKEN` and `RENDER_API_KEY` should be scoped directly into `staging` and `production` environments once migrated from repository secrets.
+
+## 7. Rollback Runbook & Legacy Archive
 
 - **Vercel**: Promote the previous healthy deployment in the Vercel Dashboard or via `vercel rollback <url>` (<2 minutes).
 - **Render**: Trigger a rollback to the previous live image/commit in Render Dashboard (<2 minutes).

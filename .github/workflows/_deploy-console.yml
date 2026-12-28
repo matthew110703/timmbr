@@ -8,6 +8,9 @@ on:
         type: string
         required: true
 
+permissions:
+  contents: read
+
 jobs:
   deploy:
     name: Console → ${{ inputs.environment }}
@@ -16,17 +19,21 @@ jobs:
       name: ${{ inputs.environment }}
       url: ${{ steps.deploy.outputs.url }}
     env:
+      DEPLOY_ENV: ${{ inputs.environment }}
+      CONSOLE_DOMAIN: ${{ vars.CONSOLE_DOMAIN }}
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID_CONSOLE }}
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           run_install: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -39,12 +46,12 @@ jobs:
           fi
 
       - name: Install Vercel CLI
-        run: npm install --global vercel@latest
+        run: npm install --global vercel@69.10.0 # zizmor: ignore[adhoc-packages] pinned CLI version
 
       - name: Pull, build, and deploy
         id: deploy
         run: |
-          if [ "${{ inputs.environment }}" = "production" ]; then
+          if [ "$DEPLOY_ENV" = "production" ]; then
             vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
             vercel build --prod --token="$VERCEL_TOKEN"
             url=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
@@ -57,4 +64,6 @@ jobs:
 
       - name: Alias staging domain
         if: inputs.environment == 'staging' && vars.CONSOLE_DOMAIN != ''
-        run: vercel alias set "${{ steps.deploy.outputs.url }}" "${{ vars.CONSOLE_DOMAIN }}" --token="$VERCEL_TOKEN"
+        env:
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
+        run: vercel alias set "$DEPLOY_URL" "$CONSOLE_DOMAIN" --token="$VERCEL_TOKEN"
