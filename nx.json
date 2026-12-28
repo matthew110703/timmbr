@@ -39,14 +39,16 @@
       "!{projectRoot}/eslint.config.*",
       "!{projectRoot}/vitest.config.*",
       "!{projectRoot}/jest.config.*",
-      "!{projectRoot}/README.md"
+      "!{projectRoot}/README.md",
+      "!{projectRoot}/AGENTS.md"
     ],
     "test": [
       "default",
       "!{projectRoot}/**/*.stories.ts",
       "!{projectRoot}/**/*.stories.tsx",
       "!{projectRoot}/.storybook/**/*",
-      "!{projectRoot}/README.md"
+      "!{projectRoot}/README.md",
+      "!{projectRoot}/AGENTS.md"
     ],
     "storybook": [
       "default",
@@ -54,7 +56,8 @@
       "{projectRoot}/**/*.stories.@(js|jsx|ts|tsx|mdx)",
       "!{projectRoot}/**/*.spec.ts",
       "!{projectRoot}/**/*.test.ts",
-      "!{projectRoot}/README.md"
+      "!{projectRoot}/README.md",
+      "!{projectRoot}/AGENTS.md"
     ],
     "rustGlobals": [
       "{workspaceRoot}/Cargo.toml",
