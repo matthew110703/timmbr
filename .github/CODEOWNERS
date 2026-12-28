@@ -1,0 +1,32 @@
+# Repository Code Ownership
+#
+# Note on enforcement:
+# `.github/CODEOWNERS` alone is advisory (automatically assigns reviewers and
+# documents stewardship for critical surfaces); it does NOT enforce merge
+# approval by itself. Ruleset #30711519 ("Protect main and staging") currently
+# keeps `require_code_owner_review: false` and `required_approving_review_count: 0`
+# so the solo-maintainer workflow stays operable while enforcing PR + `CI OK`.
+# Enable `require_code_owner_review: true` in the branch ruleset only once a
+# second authorized reviewer is added to the repository.
+
+# Default owner
+* @matthew110703
+
+# CI/CD, GitHub governance, and deployment workflows
+/.github/ @matthew110703
+/infra/ @matthew110703
+
+# AI agent instructions and orchestration
+/AGENTS.md @matthew110703
+/.agents/ @matthew110703
+
+# Database schemas and migrations
+/services/core/prisma/ @matthew110703
+/services/forge/migrations/ @matthew110703
+
+# Authentication, authorization, payments, and shared contracts
+/services/core/src/auth/ @matthew110703
+/services/core/src/payment/ @matthew110703
+/packages/storefront/auth/ @matthew110703
+/packages/storefront/payments/ @matthew110703
+/packages/shared/ @matthew110703
