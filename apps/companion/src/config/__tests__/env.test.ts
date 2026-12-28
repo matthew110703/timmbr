@@ -208,3 +208,7 @@ describe('Environment Boundary Configuration', () => {
     });
   });
 });
+
+it('deliberate Phase 1 gate-failure drill', () => {
+  expect(true).toBe(false);
+});
