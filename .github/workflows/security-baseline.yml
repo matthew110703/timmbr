@@ -67,11 +67,11 @@ jobs:
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/gitleaks.tar.gz" | sha256sum -c -
           tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
           if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$BASE_SHA" ] && [ -n "$HEAD_SHA" ]; then
-            /tmp/gitleaks git --no-banner --redact --log-opts="${BASE_SHA}..${HEAD_SHA}" .
+            /tmp/gitleaks git --no-banner --redact --verbose --log-opts="${BASE_SHA}..${HEAD_SHA}" .
           elif [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
-            /tmp/gitleaks git --no-banner --redact --log-opts="${BEFORE_SHA}..${CURRENT_SHA}" .
+            /tmp/gitleaks git --no-banner --redact --verbose --log-opts="${BEFORE_SHA}..${CURRENT_SHA}" .
           else
-            /tmp/gitleaks git --no-banner --redact --log-opts="-n 1 ${CURRENT_SHA}" .
+            /tmp/gitleaks git --no-banner --redact --verbose --log-opts="-n 1 ${CURRENT_SHA}" .
           fi
 
   dependency-review:
