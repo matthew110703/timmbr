@@ -26,7 +26,7 @@ RUN PRISMA_DIR=$(node -e "const p=require('path'); console.log(p.resolve(p.dirna
 
 FROM node:24.22.1-slim AS runtime
 WORKDIR /app
-ENV NODE_ENV=production \
+ENV NODE_ENV=prod \
     PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
 COPY --from=builder /app/deploy/core ./

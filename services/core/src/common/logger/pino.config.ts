@@ -1,7 +1,7 @@
 import { Params } from 'nestjs-pino';
 import { env } from '@/config/env';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import PinoPretty from 'pino-pretty';
+import type { PrettyOptions } from 'pino-pretty';
 
 const isProd = env.NODE_ENV === 'prod';
 const usePretty = env.LOG_FORMAT ? env.LOG_FORMAT === 'pretty' : !isProd;
@@ -184,62 +184,86 @@ const sharedOptions = {
   },
 };
 
-const devStream = PinoPretty({
-  colorize: true,
-  translateTime: 'SYS:yyyy-mm-dd HH:MM:ss',
-  ignore: 'pid,hostname,req,res,responseTime,durationMs,resBody,context',
-  errorLikeObjectKeys: ['err'],
-  messageFormat: (
-    log: Record<string, unknown>,
-    messageKey: string,
-    _levelLabel: string,
-    {
-      colors,
-    }: {
-      colors: {
-        bold: (s: string) => string;
-        cyan: (s: string) => string;
-        yellow: (s: string) => string;
-        magenta: (s: string) => string;
-        green: (s: string) => string;
-      };
-    },
-  ) => {
-    const msgValue = log[messageKey];
-    const msg = typeof msgValue === 'string' ? msgValue : '';
-    const method =
-      (log.method as string) ?? (log.req as Record<string, unknown> | undefined)?.method;
-    const url = (log.url as string) ?? (log.req as Record<string, unknown> | undefined)?.url;
-    const status =
-      (log.status as number) ?? (log.res as Record<string, unknown> | undefined)?.statusCode;
-    const duration = log.durationMs ?? log.responseTime;
-    const req = log.req as Record<string, unknown> | undefined;
+function createDevStream(): NodeJS.WritableStream | null {
+  if (!usePretty) return null;
+  try {
+    // pino-pretty is a devDependency and intentionally omitted from production Docker images.
+    type PinoPrettyFactory = (opts: PrettyOptions) => NodeJS.WritableStream;
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const mod = require('pino-pretty') as PinoPrettyFactory | { default?: PinoPrettyFactory };
+    const pinoPretty = typeof mod === 'function' ? mod : mod.default;
+    if (typeof pinoPretty !== 'function') return null;
 
-    if (method && duration !== undefined) {
-      const rt = typeof duration === 'number' ? duration : '?';
-      const statusStr = status !== undefined ? ` -> ${status}` : '';
-      const lines: string[] = [colors.bold(`${method} ${url}${statusStr} | ${rt}ms`)];
+    return pinoPretty({
+      colorize: true,
+      translateTime: 'SYS:yyyy-mm-dd HH:MM:ss',
+      ignore: 'pid,hostname,req,res,responseTime,durationMs,resBody,context',
+      errorLikeObjectKeys: ['err'],
+      messageFormat: (
+        log: Record<string, unknown>,
+        messageKey: string,
+        _levelLabel: string,
+        {
+          colors,
+        }: {
+          colors: {
+            bold: (s: string) => string;
+            cyan: (s: string) => string;
+            yellow: (s: string) => string;
+            magenta: (s: string) => string;
+            green: (s: string) => string;
+          };
+        },
+      ) => {
+        const msgValue = log[messageKey];
+        const msg = typeof msgValue === 'string' ? msgValue : '';
+        const method =
+          (log.method as string) ?? (log.req as Record<string, unknown> | undefined)?.method;
+        const url = (log.url as string) ?? (log.req as Record<string, unknown> | undefined)?.url;
+        const status =
+          (log.status as number) ?? (log.res as Record<string, unknown> | undefined)?.statusCode;
+        const duration = log.durationMs ?? log.responseTime;
+        const req = log.req as Record<string, unknown> | undefined;
 
-      if (req?.body !== null && typeof req?.body === 'object' && Object.keys(req.body).length)
-        lines.push(colors.cyan(`  [body]   ${JSON.stringify(req.body)}`));
-      if (req?.query !== null && typeof req?.query === 'object' && Object.keys(req.query).length)
-        lines.push(colors.yellow(`  [query]  ${JSON.stringify(req.query)}`));
-      if (req?.params !== null && typeof req?.params === 'object' && Object.keys(req.params).length)
-        lines.push(colors.magenta(`  [params] ${JSON.stringify(req.params)}`));
+        if (method && duration !== undefined) {
+          const rt = typeof duration === 'number' ? duration : '?';
+          const statusStr = status !== undefined ? ` -> ${status}` : '';
+          const lines: string[] = [colors.bold(`${method} ${url}${statusStr} | ${rt}ms`)];
 
-      const resBody = typeof log.resBody === 'string' ? log.resBody : undefined;
-      if (resBody) lines.push(colors.green(`  [res]    ${resBody}`));
+          if (req?.body !== null && typeof req?.body === 'object' && Object.keys(req.body).length)
+            lines.push(colors.cyan(`  [body]   ${JSON.stringify(req.body)}`));
+          if (
+            req?.query !== null &&
+            typeof req?.query === 'object' &&
+            Object.keys(req.query).length
+          )
+            lines.push(colors.yellow(`  [query]  ${JSON.stringify(req.query)}`));
+          if (
+            req?.params !== null &&
+            typeof req?.params === 'object' &&
+            Object.keys(req.params).length
+          )
+            lines.push(colors.magenta(`  [params] ${JSON.stringify(req.params)}`));
 
-      return lines.join('\n');
-    }
+          const resBody = typeof log.resBody === 'string' ? log.resBody : undefined;
+          if (resBody) lines.push(colors.green(`  [res]    ${resBody}`));
 
-    const context = typeof log.context === 'string' ? log.context : undefined;
-    return context ? `[${context}] ${msg}` : msg;
-  },
-});
+          return lines.join('\n');
+        }
+
+        const context = typeof log.context === 'string' ? log.context : undefined;
+        return context ? `[${context}] ${msg}` : msg;
+      },
+    });
+  } catch {
+    return null;
+  }
+}
+
+const devStream = createDevStream();
 
 export const pinoConfig: Params = {
-  pinoHttp: usePretty
+  pinoHttp: devStream
     ? ([
         {
           level: 'debug',
