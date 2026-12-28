@@ -62,7 +62,8 @@ jobs:
 
       - name: Health check
         run: |
-          for i in $(seq 1 18); do
+          for attempt in $(seq 1 18); do
+            echo "Health check attempt $attempt/18..."
             if curl -fsS --max-time 20 "${FORGE_API_URL%/}/health/live"; then
               echo && exit 0
             fi
