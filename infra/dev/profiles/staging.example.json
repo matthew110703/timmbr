@@ -1,0 +1,9 @@
+{
+  "$comment": "Template for Staging development mode. Copy to gitignored infra/dev/profiles/staging.local.json and populate coreInternalKey (min 32 chars, matching staging Core) before running `pnpm dev:storefront --mode=staging`. Never commit staging.local.json.",
+  "mode": "staging",
+  "coreApiUrl": "https://staging-api.timmbr.com",
+  "companionApiUrl": "https://staging-api.timmbr.com/api/v1",
+  "storefrontUrl": "http://localhost:3000",
+  "storefrontDomain": "localhost:3000",
+  "coreInternalKey": ""
+}

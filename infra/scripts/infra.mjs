@@ -5,8 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT_DIR = path.resolve(__dirname, '../..');
-const COMPOSE_FILE = path.join(ROOT_DIR, 'infra/docker/docker-compose.yml');
+export const ROOT_DIR = path.resolve(__dirname, '../..');
+export const COMPOSE_FILE = path.join(ROOT_DIR, 'infra/docker/docker-compose.yml');
 
 const RESET = '\x1b[0m';
 const BOLD = '\x1b[1m';
@@ -18,7 +18,7 @@ const CYAN = '\x1b[36m';
 const BLUE = '\x1b[34m';
 const GRAY = '\x1b[90m';
 
-const SERVICES = [
+export const SERVICES = [
   {
     key: 'postgres',
     name: 'PostgreSQL 18',
@@ -50,7 +50,7 @@ function runCompose(args) {
   });
 }
 
-function getRunningContainers() {
+export function getRunningContainers() {
   try {
     const out = execFileSync(
       'docker',
@@ -151,7 +151,10 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(`${RED}Error running infra command:${RESET}`, err.message || err);
-  process.exit(1);
-});
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  main().catch((err) => {
+    console.error(`${RED}Error running infra command:${RESET}`, err.message || err);
+    process.exit(1);
+  });
+}

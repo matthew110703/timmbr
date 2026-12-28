@@ -22,7 +22,7 @@ services:
       POSTGRES_PASSWORD: timmbr
       POSTGRES_DB: timmbr_dev
     ports:
-      - '5432:5432'
+      - '${TIMMBR_PG_BIND:-127.0.0.1}:5432:5432'
     volumes:
       - timmbr_postgres_data_v18:/var/lib/postgresql
     healthcheck:
@@ -56,6 +56,12 @@ services:
       - '127.0.0.1:8025:8025'
     environment:
       MP_MAX_MESSAGES: 500
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
     restart: unless-stopped
 
   redis-insight:
