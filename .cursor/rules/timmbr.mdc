@@ -1,0 +1,12 @@
+---
+description: Timmbr monorepo entry pointer to root AGENTS.md and .agents/INDEX.md
+alwaysApply: true
+---
+
+Root `AGENTS.md` and `.agents/` are the single source of truth for Timmbr's automatic task orchestrator, playbooks, specialist roles, and rules.
+
+1. Follow `AGENTS.md` for every request (no manual slash commands or modes required).
+2. Use `.agents/INDEX.md` for progressive context loading—read only files relevant to the affected projects and task type.
+3. Apply the capability fallback protocol in `AGENTS.md` if delegation, browser automation, or Docker is unavailable.
+
+Do not duplicate rules, playbooks, or skills inside `.cursor/rules/`.

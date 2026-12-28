@@ -43,6 +43,9 @@ infra/*.dump
 # Vercel local links
 **/.vercel/
 
+# AI agent ephemeral task checkpoints (template stays committed)
+.agents/state/checkpoints/
+
 # OS & Editor
 .DS_Store
 Thumbs.db
