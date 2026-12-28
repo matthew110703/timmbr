@@ -118,6 +118,9 @@ jobs:
       - name: Run affected JS/TS checks
         run: pnpm exec nx affected -t lint typecheck test build --exclude=timmbr-forge --parallel=3
 
+      - name: Run dev launcher unit tests (Linux)
+        run: pnpm test:infra
+
       - name: Core import smoke check
         if: needs.plan.outputs.core_affected == 'true'
         run: pnpm exec nx run @timmbr/core:smoke:import
