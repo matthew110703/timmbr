@@ -48,11 +48,3 @@ Thumbs.db
 *.log
 npm-debug.log*
 pnpm-debug.log*
-
-# Legacy standalone repos kept side-by-side during migration (remove after cutover)
-/timmbr-core/
-/timmbr-forge/
-/timmbr-console/
-/timmbr-storefront/
-/timmbr-ds/
-/timmbr-companion/

@@ -1,11 +1,3 @@
-# Legacy standalone repos kept untouched during migration
-timmbr-core/
-timmbr-forge/
-timmbr-console/
-timmbr-storefront/
-timmbr-ds/
-timmbr-companion/
-
 # Build & backup outputs
 target/
 dist/

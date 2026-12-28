@@ -15,12 +15,6 @@ target
 **/test-results
 infra/backups
 **/*.dump
-timmbr-core
-timmbr-forge
-timmbr-console
-timmbr-storefront
-timmbr-ds
-timmbr-companion
 apps/companion/android
 apps/companion/ios
 apps/companion/dist-apk
