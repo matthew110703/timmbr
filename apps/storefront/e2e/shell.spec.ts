@@ -21,11 +21,14 @@ test.describe('Storefront Critical Journeys @smoke', () => {
 
     // Action buttons
     // Signed out, the profile action is a button that opens the auth modal
-    await expect(header.getByRole('button', { name: /user account/i }).first()).toBeVisible();
-    await expect(header.getByRole('link', { name: /cart/i }).first()).toBeVisible();
+    await expect(
+      header.getByRole('button', { name: /log in or create an account/i }).first(),
+    ).toBeVisible();
+    await expect(header.getByRole('link', { name: /shopping cart/i }).first()).toBeVisible();
+    await expect(header.getByRole('link', { name: /wishlist/i }).first()).toBeVisible();
 
     // Search trigger
-    await expect(header.getByRole('button', { name: /search/i }).first()).toBeVisible();
+    await expect(header.getByRole('button', { name: /open search bar/i }).first()).toBeVisible();
 
     // Page landmarks render cleanly without a live backend API
     await expect(page.getByRole('main')).toBeVisible();
