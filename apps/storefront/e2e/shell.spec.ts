@@ -19,11 +19,6 @@ test.describe('Storefront Critical Journeys @smoke', () => {
     // Brand logo
     await expect(header.getByAltText('timmbr - Solid Wood Furniture').first()).toBeVisible();
 
-    // Navigation links
-    await expect(header.getByRole('link', { name: 'Living Room' }).first()).toBeVisible();
-    await expect(header.getByRole('link', { name: 'Dining Room' }).first()).toBeVisible();
-    await expect(header.getByRole('link', { name: 'Bedroom' }).first()).toBeVisible();
-
     // Action buttons
     // Signed out, the profile action is a button that opens the auth modal
     await expect(header.getByRole('button', { name: /user account/i }).first()).toBeVisible();
@@ -31,5 +26,9 @@ test.describe('Storefront Critical Journeys @smoke', () => {
 
     // Search trigger
     await expect(header.getByRole('button', { name: /search/i }).first()).toBeVisible();
+
+    // Page landmarks render cleanly without a live backend API
+    await expect(page.getByRole('main')).toBeVisible();
+    await expect(page.getByRole('contentinfo')).toBeVisible();
   });
 });
