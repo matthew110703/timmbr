@@ -59,7 +59,7 @@ jobs:
           echo "VERCEL_PROJECT_ID=$project_id" >> "$GITHUB_ENV"
 
       - name: Install Vercel CLI
-        run: npm install --global vercel@69.10.0
+        run: npm install --global vercel@69.10.0 # zizmor: ignore[adhoc-packages] pinned CLI version
 
       - name: Pull, build, and deploy static Storybook
         id: deploy

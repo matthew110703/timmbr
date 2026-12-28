@@ -329,7 +329,7 @@ jobs:
     uses: ./.github/workflows/_deploy-storefront.yml
     with:
       environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
-    secrets: inherit
+    secrets: inherit # zizmor: ignore[secrets-inherit] needed for reusable-workflow environment secrets
 
   deploy-console:
     name: Deploy Console
@@ -344,7 +344,7 @@ jobs:
     uses: ./.github/workflows/_deploy-console.yml
     with:
       environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
-    secrets: inherit
+    secrets: inherit # zizmor: ignore[secrets-inherit] needed for reusable-workflow environment secrets
 
   deploy-storybook-web:
     name: Deploy Web Storybook
@@ -361,7 +361,7 @@ jobs:
       project: '@timmbr/storybook'
       project_var_key: 'VERCEL_PROJECT_ID_STORYBOOK'
       environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
-    secrets: inherit
+    secrets: inherit # zizmor: ignore[secrets-inherit] needed for reusable-workflow environment secrets
 
   deploy-storybook-native:
     name: Deploy Native-Preview Storybook
@@ -378,7 +378,7 @@ jobs:
       project: '@timmbr/native-storybook'
       project_var_key: 'VERCEL_PROJECT_ID_NATIVE_STORYBOOK'
       environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
-    secrets: inherit
+    secrets: inherit # zizmor: ignore[secrets-inherit] needed for reusable-workflow environment secrets
 
   deploy-core:
     name: Deploy Core (Render)
@@ -393,7 +393,7 @@ jobs:
     uses: ./.github/workflows/_deploy-core.yml
     with:
       environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
-    secrets: inherit
+    secrets: inherit # zizmor: ignore[secrets-inherit] needed for reusable-workflow environment secrets
 
   deploy-forge:
     name: Deploy Forge (Render)
@@ -408,4 +408,4 @@ jobs:
     uses: ./.github/workflows/_deploy-forge.yml
     with:
       environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
-    secrets: inherit
+    secrets: inherit # zizmor: ignore[secrets-inherit] needed for reusable-workflow environment secrets

@@ -46,7 +46,7 @@ jobs:
           fi
 
       - name: Install Vercel CLI
-        run: npm install --global vercel@69.10.0
+        run: npm install --global vercel@69.10.0 # zizmor: ignore[adhoc-packages] pinned CLI version
 
       - name: Pull Vercel settings & env
         run: |
