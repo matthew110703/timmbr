@@ -54,7 +54,7 @@ rust_xlsxwriter = "0.80"
 uuid = { version = "1.13", features = ["v4", "serde"] }
 chrono = { version = "0.4", features = ["serde"] }
 rust_decimal = { version = "1.36", features = ["serde", "serde-with-str"] }
-sha2 = "0.10"
+sha2 = "0.11"
 hex = "0.4"
 url = "2.5"
 
