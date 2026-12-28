@@ -339,7 +339,15 @@ export const NavActions: React.FC<NavActionsProps> = ({
                       icon={entry.icon}
                       destructive={entry.destructive}
                     >
-                      {entry.href ? <a href={entry.href}>{entry.label}</a> : entry.label}
+                      {entry.href ? (
+                        CustomLink ? (
+                          <CustomLink href={entry.href}>{entry.label}</CustomLink>
+                        ) : (
+                          <a href={entry.href}>{entry.label}</a>
+                        )
+                      ) : (
+                        entry.label
+                      )}
                     </DropdownMenuItem>
                   </React.Fragment>
                 ))}
