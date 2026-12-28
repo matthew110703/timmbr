@@ -4,6 +4,7 @@ import { PrismaModule } from '@/prisma/prisma.module';
 import { MediaModule } from '@/media/media.module';
 import { MailerModule } from '@/mailer/mailer.module';
 import { env } from '@/config/env';
+import { BULLMQ_DEFAULT_JOB_OPTIONS, createBullMqConnection } from '@/redis/bullmq.config';
 import { INVOICE_EMAIL_QUEUE, INVOICE_PDF_QUEUE } from './queue/invoice.queue.constants';
 import { InvoiceRepository } from './invoice.repository';
 import { InvoiceIssuanceService } from './invoice-issuance.service';
@@ -39,10 +40,8 @@ const workerProviders: Provider[] = isInvoiceWorkerEnabledInApi()
     MediaModule,
     MailerModule,
     BullModule.forRoot({
-      connection: {
-        url: env.REDIS_URL,
-        maxRetriesPerRequest: null,
-      },
+      connection: createBullMqConnection(),
+      defaultJobOptions: BULLMQ_DEFAULT_JOB_OPTIONS,
     }),
     BullModule.registerQueue({ name: INVOICE_PDF_QUEUE }, { name: INVOICE_EMAIL_QUEUE }),
   ],

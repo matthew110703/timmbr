@@ -99,13 +99,26 @@ export class GeoService {
     if (!apiKey) throw new GeocodingUnavailableException();
 
     const cacheKey = `geo:reverse:${latitude.toFixed(CACHE_PRECISION)}:${longitude.toFixed(CACHE_PRECISION)}`;
-    const cached = await this.redis.get(cacheKey);
+    const cached = await this.redis.get(cacheKey).catch((err: unknown) => {
+      this.logger.warn(
+        { cacheKey, err: err instanceof Error ? err.message : String(err) },
+        'Geo cache read failed; falling back to live lookup',
+      );
+      return null;
+    });
     let result: GeoapifyResult;
     if (cached) {
       result = JSON.parse(cached) as GeoapifyResult;
     } else {
       result = await this.lookup(latitude, longitude, apiKey);
-      await this.redis.setWithTTL(cacheKey, CACHE_TTL_SECONDS, JSON.stringify(result));
+      await this.redis
+        .setWithTTL(cacheKey, CACHE_TTL_SECONDS, JSON.stringify(result))
+        .catch((err: unknown) => {
+          this.logger.warn(
+            { cacheKey, err: err instanceof Error ? err.message : String(err) },
+            'Geo cache write failed; serving live lookup result',
+          );
+        });
     }
 
     if (clean(result.country_code).toLowerCase() !== SERVICE_COUNTRY) {

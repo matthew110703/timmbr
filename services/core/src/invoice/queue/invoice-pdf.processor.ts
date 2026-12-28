@@ -2,6 +2,7 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { MediaService } from '@/media/media.service';
+import { createBullMqWorkerOptions } from '@/redis/bullmq.config';
 import { InvoicePdfStatus } from '@prisma/client';
 import { InvoiceRepository } from '../invoice.repository';
 import { PdfRendererService } from '../pdf/pdf-renderer.service';
@@ -13,7 +14,7 @@ import {
 } from './invoice.queue.constants';
 import { INVOICE_PDF_MAX_ATTEMPTS } from '../outbox/outbox-dispatcher.service';
 
-@Processor(INVOICE_PDF_QUEUE, { concurrency: 2 })
+@Processor(INVOICE_PDF_QUEUE, createBullMqWorkerOptions({ concurrency: 2, lockDuration: 120_000 }))
 export class InvoicePdfProcessor extends WorkerHost {
   private readonly logger = new Logger(InvoicePdfProcessor.name);
 

@@ -1,6 +1,7 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
+import { createBullMqWorkerOptions } from '@/redis/bullmq.config';
 import {
   ORDER_NOTIFICATION_QUEUE,
   OrderNotificationJobPayload,
@@ -10,7 +11,10 @@ import {
   OrderNotificationService,
 } from './order-notification.service';
 
-@Processor(ORDER_NOTIFICATION_QUEUE, { concurrency: 5 })
+@Processor(
+  ORDER_NOTIFICATION_QUEUE,
+  createBullMqWorkerOptions({ concurrency: 5, lockDuration: 60_000 }),
+)
 export class OrderNotificationProcessor extends WorkerHost {
   private readonly logger = new Logger(OrderNotificationProcessor.name);
 

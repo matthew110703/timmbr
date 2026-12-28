@@ -1,10 +1,11 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
+import { createBullMqWorkerOptions } from '@/redis/bullmq.config';
 import { INVOICE_EMAIL_QUEUE, InvoiceEmailJobPayload } from '../queue/invoice.queue.constants';
 import { INVOICE_EMAIL_MAX_ATTEMPTS, InvoiceEmailService } from './invoice-email.service';
 
-@Processor(INVOICE_EMAIL_QUEUE, { concurrency: 3 })
+@Processor(INVOICE_EMAIL_QUEUE, createBullMqWorkerOptions({ concurrency: 3, lockDuration: 60_000 }))
 export class InvoiceEmailProcessor extends WorkerHost {
   private readonly logger = new Logger(InvoiceEmailProcessor.name);
 
