@@ -42,7 +42,6 @@ function SaleBannerSegment({
         (item.href ? (
           <LinkButton
             href={item.href}
-            crossZone
             variant="link"
             style={{ color: subtitleColor }}
             className="h-auto p-0 text-[12px] font-medium hover:no-underline"
@@ -112,7 +111,6 @@ export function SaleBanner({ data }: SaleBannerProps) {
       <LinkButton
         key="cta"
         href={cta.path}
-        crossZone
         variant="outline"
         style={{ color: ctaColor, borderColor: ctaBorderColor }}
         className="h-[42px] w-[120px] shrink-0 rounded-[4px] bg-transparent px-7 py-3 text-[16px] font-bold tracking-[0.5px] hover:bg-white/5"

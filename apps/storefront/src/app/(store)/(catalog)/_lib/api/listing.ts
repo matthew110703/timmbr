@@ -1,6 +1,6 @@
 import { cache } from 'react';
 import { isApiError } from '@timmbr/utils';
-import { api } from './client';
+import { catalogApi as api } from '@/lib/api/client';
 import type { Listing, ListingFacets, SearchSuggestions } from './types';
 
 /** Query parameters of core's listing endpoints (already normalised by the zone). */

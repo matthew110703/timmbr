@@ -6,7 +6,7 @@ test.describe('Storefront Critical Journeys @smoke', () => {
     expect(response.ok()).toBeTruthy();
     const data = await response.json();
     expect(data.status).toBe('healthy');
-    expect(data.zone).toBe('shell');
+    expect(data.app).toBe('storefront');
     expect(data.port).toBe(3000);
   });
 

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Button, EmptyState } from '@timmbr/ui';
 import { ShoppingBag } from '@timmbr/icons';
 import { strings } from '@/app/(checkout)/checkout/strings';
@@ -5,7 +6,7 @@ import { strings } from '@/app/(checkout)/checkout/strings';
 const t = strings.empty;
 
 /**
- * Nothing to pay for: send the shopper back to the store (another zone, so a plain link).
+ * Nothing to pay for: send the shopper back to the store.
  * Centred on the page, like the order confirmation.
  */
 export function EmptyCheckout() {
@@ -19,7 +20,7 @@ export function EmptyCheckout() {
         description={t.description}
         action={
           <Button asChild>
-            <a href={t.ctaHref}>{t.cta}</a>
+            <Link href={t.ctaHref}>{t.cta}</Link>
           </Button>
         }
       />

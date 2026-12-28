@@ -6,7 +6,7 @@ import { useCartQuantity } from '@timmbr/auth';
 import { ProductGallery } from '@timmbr/ui';
 import { strings } from '@/app/(store)/(catalog)/products/[slug]/strings';
 import type { ProductDetail } from '@/app/(store)/(catalog)/_lib/api/types';
-import type { ProductReviewSummary } from '@/app/(store)/(catalog)/_lib/api/review-types';
+import type { ProductReviewSummary } from '@/lib/api/review-types';
 import { selectOption, variantHref, variantImages } from '@/app/(store)/(catalog)/_lib/product';
 import { BuyBox } from './BuyBox';
 import { MobileBuyBar } from './MobileBuyBar';

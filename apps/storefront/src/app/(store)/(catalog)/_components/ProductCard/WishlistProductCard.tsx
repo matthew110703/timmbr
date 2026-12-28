@@ -2,7 +2,7 @@
 
 import { strings } from '@/app/(store)/(catalog)/strings';
 import { useWishlist } from '@/app/(store)/(catalog)/_lib/wishlist';
-import { ProductCard, type ProductCardProps } from './ProductCard';
+import { ProductCard, type ProductCardProps } from '@/components/ProductCard/ProductCard';
 
 export interface WishlistProductCardProps extends Omit<ProductCardProps, 'wishlist'> {
   productId: string;

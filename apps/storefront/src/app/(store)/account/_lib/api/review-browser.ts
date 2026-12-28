@@ -2,7 +2,7 @@
 
 import { createApiClient } from '@timmbr/utils';
 import type { PaginatedResult } from '@timmbr/utils';
-import type { Review, ReviewEligibility } from './review-types';
+import type { Review, ReviewEligibility } from '@/lib/api/review-types';
 
 const core = createApiClient({ baseUrl: '', apiPrefix: '/api/core' });
 const NO_STORE = { cache: 'no-store' as const, skipAuth: true };

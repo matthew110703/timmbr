@@ -85,17 +85,3 @@ export function toCategoryMenus(tree: CategoryNavNode[], copy: CategoryNavCopy):
 export function toFooterLinks(tree: CategoryNavNode[]) {
   return navRoots(tree).map((root) => link(root));
 }
-
-const CATALOG_PREFIXES = ['/products', '/category'];
-
-/** True when href targets the catalog zone (cross-zone from shell/account). */
-export function isCatalogHref(href: string) {
-  const path = href.split(/[?#]/)[0];
-  return CATALOG_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
-}
-
-/** Footer nav item: crossZone when leaving the rendering zone. */
-export function footerItemCrossZone(href: string, zone: 'catalog' | 'default') {
-  const catalog = isCatalogHref(href);
-  return zone === 'catalog' ? !catalog : catalog;
-}

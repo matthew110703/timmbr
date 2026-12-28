@@ -47,20 +47,19 @@ describe('AuthModalHost', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('opens the modal for ?signin=1 and returns to returnTo after sign-in', async () => {
+  it('opens the modal for ?signin=1 and returns to returnTo via onNavigate after sign-in', async () => {
     authApi.session.mockResolvedValue({ user: null });
+    const onNavigate = vi.fn();
     window.history.replaceState(null, '', '/?signin=1&returnTo=%2Faccount');
 
-    render(<AuthModalHost />);
+    render(<AuthModalHost onNavigate={onNavigate} />);
 
     await waitFor(() => expect(hooks.openAuthModal).toHaveBeenCalledTimes(1));
     // The params are removed from the address bar.
     expect(window.location.search).toBe('');
 
-    const assign = vi.fn();
-    vi.stubGlobal('location', { ...window.location, assign });
     hooks.openAuthModal.mock.calls[0]![0].onSuccess();
-    expect(assign).toHaveBeenCalledWith('/account');
+    expect(onNavigate).toHaveBeenCalledWith('/account');
   });
 
   it('goes straight to returnTo when already signed in', async () => {

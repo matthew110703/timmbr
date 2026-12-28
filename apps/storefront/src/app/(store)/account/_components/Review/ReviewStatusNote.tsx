@@ -1,5 +1,5 @@
 import { Alert, AlertDescription, AlertTitle } from '@timmbr/ui';
-import type { Review } from '@/app/(store)/account/_lib/api/review-types';
+import type { Review } from '@/lib/api/review-types';
 import { strings } from '@/app/(store)/account/strings';
 
 const copy = strings.reviews;

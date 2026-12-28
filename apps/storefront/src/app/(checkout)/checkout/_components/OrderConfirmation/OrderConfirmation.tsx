@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Button, Card, EmptyState, Inline, Stack, Text } from '@timmbr/ui';
 import { CheckCircle } from '@timmbr/icons';
 import { formatCurrency } from '@timmbr/utils';
@@ -41,11 +42,10 @@ export function OrderConfirmation({ order }: OrderConfirmationProps) {
             </Card>
             <Inline gap={3} justify="center">
               <Button asChild>
-                {/* Plain links: orders and the store are other zones. */}
-                <a href={strings.viewOrderHref(order.id)}>{strings.viewOrder}</a>
+                <Link href={strings.viewOrderHref(order.id)}>{strings.viewOrder}</Link>
               </Button>
               <Button variant="outline" asChild>
-                <a href={strings.continueHref}>{strings.continueShopping}</a>
+                <Link href={strings.continueHref}>{strings.continueShopping}</Link>
               </Button>
             </Inline>
           </Stack>

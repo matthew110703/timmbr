@@ -138,7 +138,8 @@ function leaveIfProtected({
   const isProtected = protectedPrefixes.some(
     (prefix) => path === prefix || path.startsWith(`${prefix}/`),
   );
-  // Zones are separate apps: full navigation.
+  // Intentional full navigation on sign-out from protected routes so all
+  // in-memory client state and RSC caches are wiped cleanly.
   if (isProtected) window.location.assign(redirectTo);
 }
 

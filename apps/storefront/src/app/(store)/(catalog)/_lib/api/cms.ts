@@ -1,5 +1,5 @@
 import { safeApiCall } from '@timmbr/utils';
-import { api } from './client';
+import { catalogApi as api } from '@/lib/api/client';
 import type { PageResponse, PdpTrustSection, PlpBannerSection } from './types';
 
 /** CMS page holding the catalog pages' content (listings and product pages). */

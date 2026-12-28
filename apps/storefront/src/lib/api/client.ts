@@ -4,7 +4,7 @@ import { env } from '@/env';
 const isBrowser = typeof window !== 'undefined';
 
 /**
- * Shared API client for the shell zone.
+ * Shared API client for storefront reads & browser BFF mutations.
  *
  * - Browser: requests go through the BFF pass-through (`/api/core/*`), which
  *   adds the session's token from the httpOnly cookie. No token in JS.
@@ -22,7 +22,30 @@ export const api = createApiClient(
       },
 );
 
-export { ApiError } from '@timmbr/utils';
+/** Server-side authenticated Core API client (account & checkout server reads). */
+export const coreApi = createApiClient(
+  isBrowser
+    ? { baseUrl: '', apiPrefix: '/api/core' }
+    : {
+        baseUrl: env.CORE_API_URL,
+        apiPrefix: '/api/v1',
+      },
+);
+
+/** Server-side Core API client with `x-internal-key` for high-throughput catalog reads. */
+export const catalogApi = createApiClient(
+  isBrowser
+    ? { baseUrl: '', apiPrefix: '/api/core' }
+    : {
+        baseUrl: env.CORE_API_URL,
+        apiPrefix: '/api/v1',
+        ...(env.CORE_INTERNAL_KEY && {
+          defaultHeaders: { 'x-internal-key': env.CORE_INTERNAL_KEY },
+        }),
+      },
+);
+
+export { ApiError, isApiError } from '@timmbr/utils';
 export type {
   RequestOptions,
   ApiClientConfig,

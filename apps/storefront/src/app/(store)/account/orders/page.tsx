@@ -47,7 +47,7 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
           description={filter === 'all' ? t.empty.all : t.empty.filtered}
           action={
             filter === 'all' ? (
-              <LinkButton href="/products" crossZone variant="primary">
+              <LinkButton href="/products" variant="primary">
                 {t.empty.cta}
               </LinkButton>
             ) : undefined

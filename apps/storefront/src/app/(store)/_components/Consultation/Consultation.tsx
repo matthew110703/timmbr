@@ -94,7 +94,6 @@ export const Consultation: React.FC<ConsultationProps> = ({
             <div className="pt-2">
               <LinkButton
                 href={cta.path}
-                crossZone
                 size="lg"
                 className="bg-primary hover:bg-primary-600 text-white font-sans font-semibold text-sm sm:text-[15px] px-6 py-3 rounded-xs border-0 shadow-xs transition-colors cursor-pointer"
               >

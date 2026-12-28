@@ -17,7 +17,7 @@ vi.mock('@/app/(store)/(catalog)/_lib/api/reviews', () => ({
   getProductReviews: api.getProductReviews,
   getProductReviewEligibility: api.getProductReviewEligibility,
 }));
-vi.mock('@/app/(store)/(catalog)/_lib/session', () => ({ getAccessToken: api.getAccessToken }));
+vi.mock('@/lib/session', () => ({ getAccessToken: api.getAccessToken }));
 vi.mock('@/app/(store)/(catalog)/_lib/api/browser', () => ({
   cartApi: { add: vi.fn() },
   wishlistApi: { check: vi.fn(), add: vi.fn(), remove: vi.fn() },
@@ -42,6 +42,7 @@ vi.mock('@timmbr/auth', () => ({
   useCartQuantity: () => 0,
 }));
 vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND');
   },

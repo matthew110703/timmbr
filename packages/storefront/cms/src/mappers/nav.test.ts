@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { footerItemCrossZone, isCatalogHref, toFooterLinks, toNavTree } from './nav';
+import { toFooterLinks, toNavTree } from './nav';
 
 const tree = [
   {
@@ -25,16 +25,5 @@ describe('nav mappers', () => {
   it('toFooterLinks maps roots to category hrefs', () => {
     const links = toFooterLinks(toNavTree(tree));
     expect(links[0].href).toBe('/category/sofas');
-  });
-
-  it('isCatalogHref detects catalog paths', () => {
-    expect(isCatalogHref('/products/foo')).toBe(true);
-    expect(isCatalogHref('/help/contact')).toBe(false);
-  });
-
-  it('footerItemCrossZone inverts for catalog zone', () => {
-    expect(footerItemCrossZone('/products', 'default')).toBe(true);
-    expect(footerItemCrossZone('/products', 'catalog')).toBe(false);
-    expect(footerItemCrossZone('/help/contact', 'catalog')).toBe(true);
   });
 });

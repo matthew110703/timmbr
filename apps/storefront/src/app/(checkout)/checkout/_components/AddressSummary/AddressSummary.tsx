@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import {
   Button,
   EmptyState,
@@ -52,8 +53,7 @@ export function AddressSummary({ addresses, selectedId, onSelect, disabled }: Ad
           description={t.missingDescription}
           action={
             <Button asChild>
-              {/* Plain link: the account zone owns addresses. */}
-              <a href={t.addNewHref}>{t.addNew}</a>
+              <Link href={t.addNewHref}>{t.addNew}</Link>
             </Button>
           }
         />
@@ -122,7 +122,7 @@ export function AddressSummary({ addresses, selectedId, onSelect, disabled }: Ad
           </ResponsiveDialogBody>
           <ResponsiveDialogFooter>
             <Button variant="outline" asChild>
-              <a href={t.addNewHref}>{t.addNew}</a>
+              <Link href={t.addNewHref}>{t.addNew}</Link>
             </Button>
             <Button
               onClick={() => {

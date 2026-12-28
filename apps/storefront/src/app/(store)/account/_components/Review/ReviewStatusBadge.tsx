@@ -1,5 +1,5 @@
 import { Badge, type BadgeProps } from '@timmbr/ui';
-import type { ReviewStatus } from '@/app/(store)/account/_lib/api/review-types';
+import type { ReviewStatus } from '@/lib/api/review-types';
 import { strings } from '@/app/(store)/account/strings';
 
 const VARIANT: Record<ReviewStatus, BadgeProps['variant']> = {

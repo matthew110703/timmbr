@@ -66,7 +66,6 @@ export function MobileBuyBar({ variant, target, pending, onAdd, showGoToCart }: 
         {showGoToCart ? (
           <LinkButton
             href={CART_HREF}
-            crossZone
             variant="primary"
             className="h-11 flex-1 font-bold uppercase tracking-[0.07em]"
           >

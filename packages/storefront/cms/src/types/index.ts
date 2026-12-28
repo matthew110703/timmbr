@@ -21,8 +21,6 @@ export interface CategoryNavNode {
   children?: CategoryNavNode[];
 }
 
-export type StorefrontZoneContext = 'shell' | 'catalog' | 'account' | 'checkout';
-
 export interface StorefrontChromeAssets {
   logo: string;
   miniLogo: string;

@@ -26,7 +26,7 @@ import { Check, Heart, ShoppingBag, Truck } from '@timmbr/icons';
 import { cn } from '@timmbr/utils';
 import { strings } from '@/app/(store)/(catalog)/products/[slug]/strings';
 import type { ProductDetail, ProductVariant } from '@/app/(store)/(catalog)/_lib/api/types';
-import type { ProductReviewSummary } from '@/app/(store)/(catalog)/_lib/api/review-types';
+import type { ProductReviewSummary } from '@/lib/api/review-types';
 import { optionImages, optionStates } from '@/app/(store)/(catalog)/_lib/product';
 import { TrustBadges } from './TrustBadges';
 import { CART_HREF, useAddToCart } from './useAddToCart';
@@ -186,7 +186,6 @@ export function BuyBox({
             // Already in the cart: the next step is the cart, not adding it again.
             <LinkButton
               href={CART_HREF}
-              crossZone
               variant="primary"
               leftIcon={<ShoppingBag aria-hidden="true" className="size-5" />}
               className="h-[52px] flex-1 text-body-2 font-bold uppercase tracking-[0.07em]"

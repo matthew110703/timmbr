@@ -52,6 +52,11 @@ export interface AuthModalHostProps {
   className?: string;
   /** Size of the social sign-in popup window. Defaults to 520×640. */
   oauthPopup?: { width?: number; height?: number };
+  /**
+   * SPA navigation callback for `?signin=1&returnTo=…` redirects (e.g.
+   * Next.js `router.replace` + `router.refresh`). Falls back to full navigation.
+   */
+  onNavigate?: (href: string) => void;
 }
 
 const DEFAULT_LEGAL: AuthModalLegalProps = { termsUrl: '/terms', privacyUrl: '/privacy' };
@@ -77,10 +82,11 @@ export function AuthModalHost({
   handleSignInParam = true,
   className,
   oauthPopup,
+  onNavigate,
 }: AuthModalHostProps) {
   const messages = useMemo(() => resolveAuthMessages(messageOverrides), [messageOverrides]);
 
-  useSessionBootstrap(handleSignInParam);
+  useSessionBootstrap(handleSignInParam, onNavigate);
 
   const { isOpen, close, modalOptions } = useAuthModal();
   const { user } = useSession();
@@ -185,7 +191,10 @@ let bootstrapOwners = 0;
  * Loads who is signed in once per page, keeps it in sync with logins/logouts
  * in other tabs, and handles the sign-in redirect `?signin=1&returnTo=/account`.
  */
-function useSessionBootstrap(handleSignInParam: boolean) {
+function useSessionBootstrap(handleSignInParam: boolean, onNavigate?: (href: string) => void) {
+  const onNavigateRef = React.useRef(onNavigate);
+  onNavigateRef.current = onNavigate;
+
   useEffect(() => {
     if (bootstrapOwners++ > 0) {
       return () => {
@@ -194,7 +203,7 @@ function useSessionBootstrap(handleSignInParam: boolean) {
     }
 
     void loadSession().then((session) => {
-      if (handleSignInParam) handleSignInRedirect(session);
+      if (handleSignInParam) handleSignInRedirect(session, onNavigateRef.current);
     });
 
     const unsubscribe = onAuthBroadcast((message) => {
@@ -208,7 +217,7 @@ function useSessionBootstrap(handleSignInParam: boolean) {
   }, [handleSignInParam]);
 }
 
-function handleSignInRedirect(session: SessionState) {
+function handleSignInRedirect(session: SessionState, onNavigate?: (href: string) => void) {
   const url = new URL(window.location.href);
   if (url.searchParams.get(SIGN_IN_PARAM) !== '1') return;
 
@@ -217,9 +226,10 @@ function handleSignInRedirect(session: SessionState) {
   url.searchParams.delete(RETURN_TO_PARAM);
   window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
 
-  // `returnTo` may be another zone (a separate app), so continue with a full
-  // navigation.
-  const goToReturnTo = () => window.location.assign(returnTo);
+  const goToReturnTo = () => {
+    if (onNavigate) onNavigate(returnTo);
+    else window.location.assign(returnTo);
+  };
   if (session.status === 'authenticated') goToReturnTo();
   else openAuthModal({ onSuccess: goToReturnTo });
 }

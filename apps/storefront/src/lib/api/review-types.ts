@@ -12,6 +12,25 @@ export interface ReviewMedia {
   sortOrder: number;
 }
 
+export interface PendingRevision {
+  id: string;
+  rating: number;
+  title: string | null;
+  comment: string | null;
+  media: ReviewMedia[];
+}
+
+export interface ReviewProductSummary {
+  id: string;
+  title: string;
+  slug: string;
+  thumbnailUrl: string | null;
+}
+
+export type ReviewModerationAction =
+  'APPROVE' | 'REJECT' | 'HIDE' | 'RESTORE' | 'APPROVE_REVISION' | 'REJECT_REVISION';
+
+/** Mirrors timmbr-core `ReviewResponseDto` across catalog and account views. */
 export interface Review {
   id: string;
   productId: string;
@@ -25,7 +44,13 @@ export interface Review {
   helpfulCount: number;
   verifiedPurchase: boolean;
   votedByViewer?: boolean;
-  pendingRevision: null;
+  pendingRevision: PendingRevision | null;
+  product?: ReviewProductSummary;
+  lastModeration?: {
+    action: ReviewModerationAction;
+    reason: string | null;
+    createdAt: string;
+  };
   media: ReviewMedia[];
   createdAt: string;
   updatedAt: string;

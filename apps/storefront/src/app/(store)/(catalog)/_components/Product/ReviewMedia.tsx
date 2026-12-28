@@ -6,7 +6,7 @@ import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from '@
 import { ChevronLeft, ChevronRight, Play } from '@timmbr/icons';
 import { cn } from '@timmbr/utils';
 import { strings } from '@/app/(store)/(catalog)/products/[slug]/strings';
-import type { ReviewMedia as ReviewMediaItem } from '@/app/(store)/(catalog)/_lib/api/review-types';
+import type { ReviewMedia as ReviewMediaItem } from '@/lib/api/review-types';
 
 const copy = strings.reviews.media;
 

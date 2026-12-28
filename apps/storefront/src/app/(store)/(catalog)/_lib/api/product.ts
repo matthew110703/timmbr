@@ -1,6 +1,6 @@
 import { cache } from 'react';
 import { isApiError } from '@timmbr/utils';
-import { api } from './client';
+import { catalogApi as api } from '@/lib/api/client';
 import type { ProductDetail } from './types';
 
 export type ProductResult = { status: 'ok'; product: ProductDetail } | { status: 'not-found' };

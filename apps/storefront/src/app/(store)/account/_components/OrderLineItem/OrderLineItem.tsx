@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import { Icon, MediaCard, Price } from '@timmbr/ui';
 import { Package, Pencil, Star } from '@timmbr/icons';
 import { formatCurrency } from '@timmbr/utils';
@@ -24,7 +25,6 @@ function reviewHref(orderId: string, productId: string, reviewId?: string | null
   return `/account/reviews/new?${new URLSearchParams({ orderId, productId, returnTo })}`;
 }
 
-/** Native <a> resolves from the site root. next/link without crossZone would prefix /account. */
 function productHref(slug: string | null | undefined): string | undefined {
   const trimmed = slug?.trim();
   if (!trimmed) return undefined;
@@ -46,6 +46,7 @@ export function OrderLineItem({
     <MediaCard
       as="li"
       href={productHref(item.productSlug)}
+      linkComponent={Link}
       orientation="horizontal"
       size={size}
       titleAs="p"
@@ -65,7 +66,7 @@ export function OrderLineItem({
       aside={<Price amount={item.totalPrice} currency={currency} size="sm" />}
       footer={
         showReviewLink && orderId && item.productId ? (
-          <a
+          <Link
             href={reviewHref(orderId, item.productId, reviewId)}
             className="inline-flex items-center gap-1 text-body-3 font-medium text-primary underline-offset-4 hover:underline"
           >
@@ -75,7 +76,7 @@ export function OrderLineItem({
               <Star className="size-3.5" aria-hidden />
             )}
             {reviewId ? strings.reviews.editReview : strings.reviews.writeForOrder}
-          </a>
+          </Link>
         ) : undefined
       }
     />

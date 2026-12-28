@@ -1,4 +1,4 @@
-import type { ReviewEligibility } from '@/app/(store)/(catalog)/_lib/api/review-types';
+import type { ReviewEligibility } from '@/lib/api/review-types';
 
 export type WriteReviewCtaIntent =
   | { kind: 'sign_in' }

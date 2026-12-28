@@ -23,11 +23,7 @@ import {
 import { Film, ImageIcon, MessageSquareText } from '@timmbr/icons';
 import { ApiError, cn } from '@timmbr/utils';
 import { reviewApi } from '@/app/(store)/(catalog)/_lib/api/review-browser';
-import type {
-  PaginatedReviews,
-  ProductReviewSummary,
-  Review,
-} from '@/app/(store)/(catalog)/_lib/api/review-types';
+import type { PaginatedReviews, ProductReviewSummary, Review } from '@/lib/api/review-types';
 import { strings } from '@/app/(store)/(catalog)/products/[slug]/strings';
 import { WriteReviewCta } from '@/app/(store)/(catalog)/_components/Product/WriteReviewCta';
 import { pageWindow } from '@/app/(store)/(catalog)/_components/Listing/ListingPagination';

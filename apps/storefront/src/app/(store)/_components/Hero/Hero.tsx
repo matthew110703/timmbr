@@ -92,7 +92,6 @@ export const Hero: React.FC<HeroProps> = ({ data, title: titleProp, className })
             {hasPrimary && primaryCta && (
               <LinkButton
                 href={primaryCta.path}
-                crossZone
                 size="lg"
                 className="border border-white/70 hover:border-white hover:bg-white/10 text-white font-sans font-semibold text-[15.5px] px-7 py-3.5 rounded-xs bg-transparent transition-colors shadow-sm cursor-pointer"
               >
@@ -103,7 +102,6 @@ export const Hero: React.FC<HeroProps> = ({ data, title: titleProp, className })
             {hasSecondary && secondaryCta && (
               <LinkButton
                 href={secondaryCta.path}
-                crossZone
                 size="lg"
                 rightIcon={<ArrowRight className="size-4" />}
                 className="border border-white/50 hover:border-white hover:bg-white/10 text-white font-sans font-medium text-[15.5px] px-7 py-3.5 rounded-xs bg-transparent transition-colors shadow-sm cursor-pointer"

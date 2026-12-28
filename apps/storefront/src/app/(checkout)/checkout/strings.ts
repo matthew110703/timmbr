@@ -31,7 +31,7 @@ export const strings = {
   },
   error: {
     title: 'Something went wrong',
-    description: 'An unexpected error occurred in the checkout zone.',
+    description: 'An unexpected error occurred during checkout.',
     retry: 'Try Again',
   },
   empty: {

@@ -44,8 +44,8 @@ export function createSessionProxy(options: SessionProxyOptions = {}) {
       // Core briefly unreachable: let the page decide via getSession()
       (outcome.status === 'unavailable' && !!tokens.refreshToken);
 
-    const { basePath, pathname, search } = request.nextUrl;
-    const path = `${basePath}${pathname}`;
+    const { pathname, search } = request.nextUrl;
+    const path = pathname;
 
     let response: NextResponse;
     if (options.protect?.(path) && !signedIn) {

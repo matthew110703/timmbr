@@ -10,7 +10,6 @@ export default async function StoreLayout({ children }: { children: React.ReactN
     <>
       <GlobalHeader
         variant="store"
-        zoneContext="shell"
         assets={{
           logo: ASSETS.brandLogo,
           miniLogo: ASSETS.brandMiniLogo,
@@ -20,7 +19,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         belowNav={<ShellSaleBanner data={saleBanner} />}
       />
       <main className="flex-1 overflow-x-clip">{children}</main>
-      <GlobalFooter zoneContext="shell" assets={{ logo: ASSETS.brandLogo }} />
+      <GlobalFooter assets={{ logo: ASSETS.brandLogo }} />
     </>
   );
 }

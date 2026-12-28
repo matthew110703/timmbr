@@ -15,12 +15,7 @@ import {
   TwitterXIcon,
 } from '@timmbr/icons';
 import { chromeCopy } from '../copy/chrome';
-import type {
-  StorefrontFooterAssets,
-  StorefrontSocialLink,
-  StorefrontSocialProp,
-  StorefrontZoneContext,
-} from '../types';
+import type { StorefrontFooterAssets, StorefrontSocialLink, StorefrontSocialProp } from '../types';
 
 const SOCIAL_ICON_PROPS = {
   width: 24,
@@ -51,7 +46,6 @@ function resolveSocialLinks(
 export interface StorefrontFooterProps {
   assets: StorefrontFooterAssets;
   navigation: NavFooterNavigationConfig;
-  zoneContext: StorefrontZoneContext;
   /** Custom social media configuration, link array, or false to hide. Falls back to chromeCopy defaults. */
   social?: StorefrontSocialProp;
   /** Shorthand array of social links. */
@@ -61,12 +55,9 @@ export interface StorefrontFooterProps {
 export function StorefrontFooter({
   assets,
   navigation,
-  zoneContext,
   social,
   socialLinks,
 }: StorefrontFooterProps) {
-  const useCatalogLinks = zoneContext === 'catalog';
-
   const resolvedSocial = React.useMemo(() => {
     if (social === false) {
       return { show: false, links: [] };
@@ -103,7 +94,7 @@ export function StorefrontFooter({
   return (
     <NavFooter
       containerMaxWidth="2xl"
-      linkComponent={useCatalogLinks ? Link : undefined}
+      linkComponent={Link}
       branding={{
         logo: (
           <Image
@@ -117,7 +108,6 @@ export function StorefrontFooter({
         description: chromeCopy.footer.tagline,
         href: '/',
         alt: chromeCopy.branding.logoAlt,
-        ...(useCatalogLinks ? { zone: 'shell' as const } : {}),
       }}
       navigation={navigation}
       social={resolvedSocial}
@@ -131,7 +121,6 @@ export function StorefrontFooter({
           id: link.id,
           label: link.label,
           href: link.href,
-          crossZone: useCatalogLinks,
         })),
       }}
     />

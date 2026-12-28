@@ -1,10 +1,10 @@
-import { api } from './client';
+import { catalogApi as api } from '@/lib/api/client';
 import type {
   PaginatedReviews,
   ProductReviewSummary,
   Review,
   ReviewEligibility,
-} from './review-types';
+} from '@/lib/api/review-types';
 
 export function getProductReviewSummary(productId: string): Promise<ProductReviewSummary> {
   return api.get<ProductReviewSummary>(

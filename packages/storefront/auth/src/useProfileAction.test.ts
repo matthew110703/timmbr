@@ -33,16 +33,16 @@ describe('useProfileAction', () => {
     expect(hooks.openAuthModal).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the first name linking to the account zone when signed in', () => {
+  it('shows the first name linking to the account page when signed in (SPA)', () => {
     const { result } = renderHook(() => useProfileAction());
     act(() => setSignedIn(USER));
 
     expect(result.current.profileAction).toMatchObject({
       label: 'Daenerys',
       href: '/account',
-      crossZone: true,
       ariaLabel: copy.accountAriaLabel('Daenerys Targaryen'),
     });
+    expect(result.current.profileAction.crossZone).toBeUndefined();
   });
 
   it('builds the signed-in menu from the zone links plus Log out', () => {
@@ -74,7 +74,20 @@ describe('useProfileAction', () => {
     expect(result.current.profileAction.label).toBe(copy.accountFallback);
   });
 
-  it('sends an already signed-in user to their account instead of the modal', async () => {
+  it('sends an already signed-in user to their account via onNavigate when provided', async () => {
+    const onNavigate = vi.fn();
+    const { result } = renderHook(() =>
+      useProfileAction({ accountHref: '/account/orders', onNavigate }),
+    );
+    act(() => setSignedIn(USER));
+
+    await act(async () => result.current.onAuthTrigger());
+
+    expect(onNavigate).toHaveBeenCalledWith('/account/orders');
+    expect(hooks.openAuthModal).not.toHaveBeenCalled();
+  });
+
+  it('falls back to window.location.assign when onNavigate is omitted', async () => {
     const assign = vi.fn();
     vi.stubGlobal('location', { ...window.location, assign });
     const { result } = renderHook(() => useProfileAction({ accountHref: '/account/orders' }));

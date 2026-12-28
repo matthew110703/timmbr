@@ -72,8 +72,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
     note: trustSection ? trustSection.note : strings.trust.note,
   };
   const crumbs = [
-    // Home is the shell (another zone): a full page load.
-    { label: strings.home, href: '/', crossZone: true },
+    { label: strings.home, href: '/' },
     ...product.breadcrumb.map((crumb) => ({
       label: crumb.name,
       href: `/category/${crumb.slug}`,

@@ -21,8 +21,7 @@ export function ListingHeader({
   const copy = strings.listing;
   const category = listing.category;
   const crumbs = [
-    // Home is the shell (another zone): a full page load, not a client-side Link.
-    { label: copy.home, href: '/', crossZone: true },
+    { label: copy.home, href: '/' },
     ...(category
       ? category.breadcrumb.map((c) => ({
           label: c.name,

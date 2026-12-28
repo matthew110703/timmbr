@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useRouter } from 'next/navigation';
 import { safeReturnTo } from '@timmbr/auth/contract';
 import {
   Button,
@@ -24,7 +25,7 @@ import {
   REVIEW_MEDIA_ACCEPT,
   REVIEW_VIDEO_MIMES,
 } from '@/app/(store)/account/_lib/api/review-constants';
-import type { Review, ReviewMedia } from '@/app/(store)/account/_lib/api/review-types';
+import type { Review, ReviewMedia } from '@/lib/api/review-types';
 import { strings } from '@/app/(store)/account/strings';
 
 const copy = strings.reviews;
@@ -114,6 +115,7 @@ function savedMessage(review: Review) {
  * files uploaded. Text is saved first, so a media failure never loses it.
  */
 export function ReviewComposer({ orderId, productId, existing, returnTo }: ReviewComposerProps) {
+  const router = useRouter();
   const revision = existing?.pendingRevision;
   const initialMedia = revision?.media ?? existing?.media ?? [];
   const backHref = safeReturnTo(returnTo ?? '', '/account/reviews');
@@ -274,7 +276,8 @@ export function ReviewComposer({ orderId, productId, existing, returnTo }: Revie
     try {
       await reviewApi.remove(existing.id);
       toast.success(copy.delete.done);
-      window.location.assign(backHref);
+      router.push(backHref);
+      router.refresh();
     } catch {
       toast.error(copy.delete.failed);
     }
@@ -291,14 +294,13 @@ export function ReviewComposer({ orderId, productId, existing, returnTo }: Revie
         titleFont="sans"
         role="status"
         action={
-          // Return paths live in other zones (PDP) or at the site root: a full page load.
-          <LinkButton href={backHref} crossZone>
+          <LinkButton href={backHref}>
             {backHref.startsWith('/products') ? copy.viewProduct : copy.backToReviews}
           </LinkButton>
         }
         secondaryAction={
           backHref.startsWith('/products') ? (
-            <LinkButton href="/account/reviews" crossZone variant="outline">
+            <LinkButton href="/account/reviews" variant="outline">
               {copy.backToReviews}
             </LinkButton>
           ) : undefined
@@ -407,7 +409,7 @@ export function ReviewComposer({ orderId, productId, existing, returnTo }: Revie
           <span />
         )}
         <div className="flex flex-col-reverse gap-3 sm:flex-row">
-          <LinkButton href={backHref} crossZone variant="outline">
+          <LinkButton href={backHref} variant="outline">
             {copy.cancel}
           </LinkButton>
           <Button

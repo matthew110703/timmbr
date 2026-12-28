@@ -11,8 +11,6 @@ export {
   toNavTree,
   toCategoryMenus,
   toFooterLinks,
-  isCatalogHref,
-  footerItemCrossZone,
   NAV_ROOT_LIMIT,
   NAV_LINKS_PER_GROUP,
   categoryHref,
@@ -23,7 +21,6 @@ export type { CategoryNavCopy } from './mappers/nav';
 export type {
   CategoryNavNode,
   CategoryTreeItem,
-  StorefrontZoneContext,
   StorefrontChromeAssets,
   StorefrontFooterAssets,
   StorefrontSocialLink,

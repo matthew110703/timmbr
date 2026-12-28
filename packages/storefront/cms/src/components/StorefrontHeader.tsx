@@ -3,13 +3,14 @@
 import * as React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Icon, Inline, NavHeader, Text, toNavMenuItems } from '@timmbr/ui';
 import { useCartCount, useProfileAction } from '@timmbr/auth';
 import { Lock, Package, User } from '@timmbr/icons';
 import { chromeCopy } from '../copy/chrome';
 import { useStorefrontSearch } from '../hooks/useStorefrontSearch';
 import { toCategoryMenus } from '../mappers/nav';
-import type { CategoryNavNode, StorefrontChromeAssets, StorefrontZoneContext } from '../types';
+import type { CategoryNavNode, StorefrontChromeAssets } from '../types';
 
 const MENU_ICONS: Record<string, React.ReactNode> = {
   orders: (
@@ -33,8 +34,7 @@ export interface StorefrontHeaderProps {
   variant: 'store' | 'checkout';
   assets: StorefrontChromeAssets;
   categories: CategoryNavNode[];
-  zoneContext: StorefrontZoneContext;
-  /** Shell: outer sticky wrapper and optional banner below the bar. */
+  /** Outer sticky wrapper and optional banner below the bar. */
   useStickyShell?: boolean;
   navHeaderClassName?: string;
   belowNav?: React.ReactNode;
@@ -44,13 +44,14 @@ export function StorefrontHeader({
   variant,
   assets,
   categories,
-  zoneContext,
   useStickyShell = false,
   navHeaderClassName,
   belowNav,
 }: StorefrontHeaderProps) {
+  const router = useRouter();
   const { profileAction, onAuthTrigger } = useProfileAction({
     accountHref: chromeCopy.header.actions.account.href,
+    onNavigate: (href) => router.push(href),
     menuItems: PROFILE_MENU,
   });
   const search = useStorefrontSearch();
@@ -59,7 +60,7 @@ export function StorefrontHeader({
   const navItems =
     variant === 'store'
       ? toNavMenuItems(toCategoryMenus(categories, chromeCopy.header.categoryNav), {
-          ...(zoneContext === 'catalog' ? { linkComponent: Link } : { crossZone: true }),
+          linkComponent: Link,
         })
       : [];
 
@@ -86,7 +87,6 @@ export function StorefrontHeader({
     ),
     href: '/',
     alt: chromeCopy.branding.logoAlt,
-    ...(zoneContext === 'catalog' ? { zone: 'shell' as const } : {}),
   };
 
   const header =
@@ -97,6 +97,7 @@ export function StorefrontHeader({
         onAuthTrigger={onAuthTrigger}
         showOfferBanner={false}
         containerMaxWidth="2xl"
+        linkComponent={Link}
         branding={branding}
         search={false}
         navigation={{ show: false }}
@@ -133,7 +134,7 @@ export function StorefrontHeader({
         onAuthTrigger={onAuthTrigger}
         showOfferBanner={false}
         containerMaxWidth="2xl"
-        linkComponent={zoneContext === 'catalog' ? Link : undefined}
+        linkComponent={Link}
         branding={branding}
         navigation={{ items: navItems }}
         search={search}
@@ -143,14 +144,12 @@ export function StorefrontHeader({
             label: chromeCopy.header.actions.wishlist.label,
             href: chromeCopy.header.actions.wishlist.href,
             ariaLabel: chromeCopy.header.actions.wishlist.ariaLabel,
-            crossZone: true,
           },
           cart: {
             label: chromeCopy.header.actions.cart.label,
             href: chromeCopy.header.actions.cart.href,
             ariaLabel: chromeCopy.header.actions.cart.ariaLabel,
             count: cartCount,
-            ...(zoneContext === 'shell' ? {} : { crossZone: true }),
           },
         }}
         className={navHeaderClassName}

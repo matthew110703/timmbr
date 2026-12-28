@@ -26,9 +26,7 @@ const mockNavigation: NavFooterNavigationConfig = {
 
 describe('StorefrontFooter Social Links', () => {
   it('renders default social links when no social prop is provided', () => {
-    render(
-      <StorefrontFooter assets={mockAssets} navigation={mockNavigation} zoneContext="shell" />,
-    );
+    render(<StorefrontFooter assets={mockAssets} navigation={mockNavigation} />);
 
     expect(screen.getByText('Follow Us')).toBeInTheDocument();
     const links = screen.getAllByRole('link');
@@ -45,7 +43,6 @@ describe('StorefrontFooter Social Links', () => {
       <StorefrontFooter
         assets={mockAssets}
         navigation={mockNavigation}
-        zoneContext="shell"
         socialLinks={[
           { name: 'instagram', href: 'https://instagram.com/custom-timmbr' },
           { name: 'github', href: 'https://github.com/custom-timmbr' },
@@ -66,7 +63,6 @@ describe('StorefrontFooter Social Links', () => {
       <StorefrontFooter
         assets={mockAssets}
         navigation={mockNavigation}
-        zoneContext="shell"
         social={[{ name: 'linkedin', href: 'https://linkedin.com/company/timmbr' }]}
       />,
     );
@@ -83,7 +79,6 @@ describe('StorefrontFooter Social Links', () => {
       <StorefrontFooter
         assets={mockAssets}
         navigation={mockNavigation}
-        zoneContext="shell"
         social={{
           title: 'Stay Connected',
           links: [{ name: 'x', href: 'https://x.com/timmbr' }],
@@ -103,7 +98,6 @@ describe('StorefrontFooter Social Links', () => {
       <StorefrontFooter
         assets={mockAssets}
         navigation={mockNavigation}
-        zoneContext="shell"
         socialLinks={[
           {
             name: 'custom-platform',
@@ -118,14 +112,7 @@ describe('StorefrontFooter Social Links', () => {
   });
 
   it('hides social links when social is false', () => {
-    render(
-      <StorefrontFooter
-        assets={mockAssets}
-        navigation={mockNavigation}
-        zoneContext="shell"
-        social={false}
-      />,
-    );
+    render(<StorefrontFooter assets={mockAssets} navigation={mockNavigation} social={false} />);
 
     expect(screen.queryByText('Follow Us')).not.toBeInTheDocument();
   });
@@ -135,7 +122,6 @@ describe('StorefrontFooter Social Links', () => {
       <StorefrontFooter
         assets={mockAssets}
         navigation={mockNavigation}
-        zoneContext="shell"
         social={{
           show: false,
           links: [{ name: 'instagram', href: 'https://instagram.com' }],

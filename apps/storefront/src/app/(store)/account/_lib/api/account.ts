@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
-import { isApiError } from '@/app/(store)/account/_lib/api/client';
+import { isApiError } from '@/lib/api/client';
 import { serverGet, serverGetPaginated } from '@/app/(store)/account/_lib/api/server';
-import type { Review, ReviewEligibility } from '@/app/(store)/account/_lib/api/review-types';
+import type { Review, ReviewEligibility } from '@/lib/api/review-types';
 import type {
   Address,
   Order,

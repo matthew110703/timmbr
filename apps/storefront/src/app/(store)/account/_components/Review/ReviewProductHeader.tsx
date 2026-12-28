@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import { Icon, MediaCard } from '@timmbr/ui';
 import { Package } from '@timmbr/icons';
 import { formatDate } from '@timmbr/utils';
@@ -29,8 +30,8 @@ export function ReviewProductHeader({
   const number = orderNumber(orderId);
   return (
     <MediaCard
-      // Native <a>: the product page lives in the catalog zone.
       href={slug ? `/products/${encodeURIComponent(slug)}` : undefined}
+      linkComponent={Link}
       orientation="horizontal"
       size="sm"
       titleAs="p"

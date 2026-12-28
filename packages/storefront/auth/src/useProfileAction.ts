@@ -12,13 +12,15 @@ import {
 } from './session';
 
 export interface UseProfileActionOptions {
-  /** Where a signed-in user goes. Defaults to the account zone. */
+  /** Where a signed-in user goes. Defaults to `/account`. */
   accountHref?: string;
+  /** SPA navigation callback (e.g. Next.js `router.push`). Falls back to full navigation if omitted. */
+  onNavigate?: (href: string) => void;
   /** Header copy (LOGIN, ACCOUNT, aria labels, "Log out"). */
   messages?: Partial<AuthMessages['profile']>;
   /**
    * Links for the signed-in menu (desktop), e.g. My orders / Your account.
-   * Owned by the zone (its strings); "Log out" is appended here.
+   * "Log out" is appended here.
    */
   menuItems?: NavActionMenuItem[];
   /** Icon of the "Log out" item (default: the LogOut icon; `null` for none). */
@@ -47,6 +49,7 @@ export interface ProfileActionProps {
  */
 export function useProfileAction({
   accountHref = '/account',
+  onNavigate,
   messages,
   menuItems,
   logoutIcon,
@@ -57,19 +60,21 @@ export function useProfileAction({
 
   const onAuthTrigger = useCallback(async () => {
     const session = await whenSessionReady();
-    if (session.status === 'authenticated') window.location.assign(accountHref);
-    else openAuthModal();
-  }, [accountHref]);
+    if (session.status === 'authenticated') {
+      if (onNavigate) onNavigate(accountHref);
+      else window.location.assign(accountHref);
+    } else {
+      openAuthModal();
+    }
+  }, [accountHref, onNavigate]);
 
   const profileAction = useMemo<Partial<NavActionItem>>(() => {
     if (status === 'authenticated' && user) {
       return {
         label: getFirstName(user) ?? copy.accountFallback,
         href: accountHref,
-        // The account zone is a separate app: full navigation.
-        crossZone: true,
         ariaLabel: copy.accountAriaLabel(user.name),
-        // Desktop: a menu (zone links + Log out). Mobile/overflow: the href above.
+        // Desktop: a menu (account links + Log out). Mobile/overflow: the href above.
         menu: [
           ...(menuItems ?? []),
           {

@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useRouter } from 'next/navigation';
 import { openAuthModal, useSession, type SessionStatus } from '@timmbr/auth';
 import { Button, LinkButton, Text } from '@timmbr/ui';
 import { Pencil } from '@timmbr/icons';
@@ -32,6 +33,7 @@ function resolveIntent(initial: WriteReviewCtaIntent, status: SessionStatus): Wr
 }
 
 export function WriteReviewCta({ productId, productSlug, initialIntent }: WriteReviewCtaProps) {
+  const router = useRouter();
   const { status } = useSession();
   const returnTo = pdpReviewsReturnTo(productSlug);
   const newReviewUrl = accountNewReviewUrl(productId, returnTo);
@@ -53,7 +55,10 @@ export function WriteReviewCta({ productId, productSlug, initialIntent }: WriteR
         className="w-full"
         onClick={() =>
           openAuthModal({
-            onSuccess: () => window.location.assign(newReviewUrl),
+            onSuccess: () => {
+              router.push(newReviewUrl);
+              router.refresh();
+            },
           })
         }
       >
@@ -62,11 +67,9 @@ export function WriteReviewCta({ productId, productSlug, initialIntent }: WriteR
     );
   }
 
-  // The composer lives in the account zone: a full page load.
   return (
     <LinkButton
       href={intent.kind === 'edit' ? accountEditReviewUrl(intent.reviewId, returnTo) : newReviewUrl}
-      crossZone
       variant={intent.kind === 'edit' ? 'outline' : 'primary'}
       className="w-full"
       leftIcon={<Pencil className="size-4" aria-hidden />}

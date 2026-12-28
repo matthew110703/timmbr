@@ -2,8 +2,8 @@ import {
   getProductReviewEligibility,
   getProductReviews,
 } from '@/app/(store)/(catalog)/_lib/api/reviews';
-import type { ProductReviewSummary } from '@/app/(store)/(catalog)/_lib/api/review-types';
-import { getAccessToken } from '@/app/(store)/(catalog)/_lib/session';
+import type { ProductReviewSummary } from '@/lib/api/review-types';
+import { getAccessToken } from '@/lib/session';
 import { deriveWriteReviewCtaIntent } from '@/app/(store)/(catalog)/_lib/review-write-cta';
 import { strings } from '@/app/(store)/(catalog)/products/[slug]/strings';
 import { ProductReviewsSection } from './ProductReviewsSection';

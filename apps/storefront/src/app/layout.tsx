@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { DM_Serif_Display, Manrope, Outfit } from 'next/font/google';
 import { TimmbrConfigProvider } from '@timmbr/ui';
-import { AuthModalHost } from '@timmbr/auth';
+import { StorefrontAuthHost } from '@/components/Auth/StorefrontAuthHost';
 import { FALLBACK_AUTH_BANNER } from '@/lib/auth/server';
 import './globals.css';
 import { strings } from './strings';
@@ -43,7 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="flex min-h-screen flex-col">
         <TimmbrConfigProvider config={{ theme: { mode: 'light' } }}>
           {children}
-          <AuthModalHost fallbackBanner={FALLBACK_AUTH_BANNER} />
+          <StorefrontAuthHost fallbackBanner={FALLBACK_AUTH_BANNER} />
         </TimmbrConfigProvider>
       </body>
     </html>

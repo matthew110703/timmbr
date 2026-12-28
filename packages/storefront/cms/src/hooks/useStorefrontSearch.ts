@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useRecentSearches, useSearchSuggestions } from '@timmbr/hooks';
 import type { NavSearchConfig, NavSearchResult } from '@timmbr/ui';
 import { formatCurrency } from '@timmbr/utils';
@@ -32,7 +33,6 @@ export function toSearchResult(product: SuggestedProduct): NavSearchResult {
   return {
     id: product.id,
     href: `/products/${product.slug}`,
-    crossZone: true,
     title: product.title,
     subtitle: product.brandName ?? undefined,
     price: formatCurrency(product.price, product.currency),
@@ -42,6 +42,7 @@ export function toSearchResult(product: SuggestedProduct): NavSearchResult {
 }
 
 export function useStorefrontSearch(): NavSearchConfig {
+  const router = useRouter();
   const [value, setValue] = useState('');
   const recent = useRecentSearches({ storageKey: RECENT_SEARCHES_KEY });
   const suggestions = useSearchSuggestions(value, fetchSuggestions);
@@ -53,9 +54,9 @@ export function useStorefrontSearch(): NavSearchConfig {
       const q = query.trim();
       if (!q) return;
       add(q);
-      window.location.assign(searchHref(q));
+      router.push(searchHref(q));
     },
-    [add],
+    [add, router],
   );
 
   const items = useMemo(() => suggestions.items.map(toSearchResult), [suggestions.items]);

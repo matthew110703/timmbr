@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { Card, Text } from '@timmbr/ui';
 import { motion, hoverGestures, tapGestures } from '@timmbr/motion';
 import type { CategoryItem } from '@/lib/api/types';
-import { categoryHref as categoryHrefFor } from '@/lib/category-nav';
+import { categoryHref as categoryHrefFor } from '@timmbr/cms';
 import { getCategoryImage } from './ExploreCategories.helpers';
 
 export interface CategoryCardProps {

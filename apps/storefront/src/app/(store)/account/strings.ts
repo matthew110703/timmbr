@@ -471,7 +471,7 @@ export const strings = {
   },
   error: {
     title: 'Something went wrong',
-    description: 'An unexpected error occurred in the account zone.',
+    description: 'An unexpected error occurred while loading your account.',
     retry: 'Try Again',
   },
 } as const;

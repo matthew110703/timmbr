@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { bumpCartCount, setCartLines } from '@timmbr/auth';
 import { toast } from '@timmbr/ui';
 import { isApiError } from '@timmbr/utils';
@@ -32,6 +33,7 @@ function errorDetails(error: unknown): Record<string, unknown> {
  * while one is in flight are ignored.
  */
 export function useAddToCart() {
+  const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<AddToCartError | null>(null);
   const inFlight = useRef(false);
@@ -51,9 +53,7 @@ export function useAddToCart() {
         toast.success(copy.added.title, copy.added.description(title, quantity), {
           action: {
             label: copy.added.viewCart,
-            // The cart is another zone (checkout): a full page load, not router.push.
-            // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-            onClick: () => window.location.assign(CART_HREF),
+            onClick: () => router.push(CART_HREF),
           },
         });
         return null;
@@ -80,7 +80,7 @@ export function useAddToCart() {
         setPending(false);
       }
     },
-    [copy],
+    [copy, router],
   );
 
   const clearError = useCallback(() => setError(null), []);

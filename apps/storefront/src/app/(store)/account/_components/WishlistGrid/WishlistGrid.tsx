@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Button, EmptyState, Grid, Icon, LinkButton, PageHeader, Stack, toast } from '@timmbr/ui';
 import { Heart, ShoppingCart } from '@timmbr/icons';
 import { isApiError } from '@timmbr/utils';
-import { ProductCard } from '@/app/(store)/account/_components/ProductCard';
+import { ProductCard } from '@/components/ProductCard/ProductCard';
 import { cartApi, wishlistApi } from '@/app/(store)/account/_lib/api/browser';
 import { strings } from '@/app/(store)/account/strings';
 import type { WishlistItem } from '@/app/(store)/account/_lib/api/types';
@@ -61,7 +61,7 @@ export function WishlistGrid({ items }: { items: WishlistItem[] }) {
           title={t.empty.title}
           description={t.empty.description}
           action={
-            <LinkButton href="/products" crossZone variant="primary">
+            <LinkButton href="/products" variant="primary">
               {t.empty.cta}
             </LinkButton>
           }

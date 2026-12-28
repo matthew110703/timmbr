@@ -26,6 +26,9 @@ const cartStore = vi.hoisted(() => {
     },
   };
 });
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+}));
 vi.mock('@/app/(store)/(catalog)/_lib/api/browser', () => ({
   cartApi,
   wishlistApi: { check: vi.fn(), add: vi.fn(), remove: vi.fn() },

@@ -1,7 +1,7 @@
 'use client';
 
 import { createApiClient } from '@timmbr/utils';
-import type { Review } from './review-types';
+import type { Review } from '@/lib/api/review-types';
 
 const core = createApiClient({ baseUrl: '', apiPrefix: '/api/core' });
 const NO_STORE = { cache: 'no-store' as const, skipAuth: true };

@@ -7,7 +7,6 @@ export default function CheckoutLayout({ children }: { children: React.ReactNode
     <>
       <GlobalHeader
         variant="checkout"
-        zoneContext="checkout"
         assets={{
           logo: ASSETS.brandLogo,
           miniLogo: ASSETS.brandMiniLogo,

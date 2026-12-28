@@ -5,7 +5,7 @@ import { Avatar, Badge, Button, Rating, RichTextContent, Text } from '@timmbr/ui
 import { ShieldCheck, ThumbsUp } from '@timmbr/icons';
 import { formatDate } from '@timmbr/utils';
 import { strings } from '@/app/(store)/(catalog)/products/[slug]/strings';
-import type { Review } from '@/app/(store)/(catalog)/_lib/api/review-types';
+import type { Review } from '@/lib/api/review-types';
 import { ReviewMedia } from './ReviewMedia';
 
 const copy = strings.reviews;

@@ -1,6 +1,6 @@
 import type { OptionPickerState } from '@timmbr/ui';
 import type { ProductDetail, ProductVariant } from '@/app/(store)/(catalog)/_lib/api/types';
-import type { ProductReviewSummary } from '@/app/(store)/(catalog)/_lib/api/review-types';
+import type { ProductReviewSummary } from '@/lib/api/review-types';
 
 /**
  * Product page logic, framework-free: which variant a URL means, what each option would lead

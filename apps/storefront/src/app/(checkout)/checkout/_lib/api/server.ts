@@ -1,6 +1,6 @@
 import type { RequestOptions } from '@timmbr/utils';
-import { api } from '@/app/(checkout)/checkout/_lib/api/client';
-import { getAccessToken, redirectIfUnauthorized } from '@/app/(checkout)/checkout/_lib/session';
+import { coreApi as api } from '@/lib/api/client';
+import { getAccessToken, redirectIfUnauthorized } from '@/lib/session';
 
 type Options = Omit<RequestOptions, 'body' | 'token'> & {
   /** Where to come back to after signing in, if the session has expired. */
