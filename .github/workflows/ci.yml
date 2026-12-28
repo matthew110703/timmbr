@@ -6,6 +6,11 @@ on:
   push:
     branches: [main, staging]
   workflow_dispatch:
+    inputs:
+      deploy_all:
+        description: 'Deploy all apps and services to this branch environment after CI OK'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -295,12 +300,20 @@ jobs:
           done
           echo "All required checks passed (affected: ${{ needs.plan.outputs.affected_projects }})."
 
-  # --- Gated Deployments (ONLY run on push to staging/main AFTER ci-ok succeeds) ---
+  # --- Gated Deployments (ONLY run on push to staging/main or manual deploy_all AFTER ci-ok succeeds) ---
+  # Note: `always()` is required here because GitHub Actions' implicit `success()` checks
+  # transitive ancestors of `ci-ok` and returns false whenever any unaffected check job was skipped.
 
   deploy-storefront:
     name: Deploy Storefront
     needs: [plan, ci-ok]
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') && needs.plan.outputs.storefront_affected == 'true'
+    if: >-
+      always() &&
+      needs.plan.result == 'success' &&
+      needs.ci-ok.result == 'success' &&
+      (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') &&
+      ((github.event_name == 'push' && needs.plan.outputs.storefront_affected == 'true') ||
+       (github.event_name == 'workflow_dispatch' && inputs.deploy_all == true))
     uses: ./.github/workflows/_deploy-storefront.yml
     with:
       environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
@@ -309,7 +322,13 @@ jobs:
   deploy-console:
     name: Deploy Console
     needs: [plan, ci-ok]
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') && needs.plan.outputs.console_affected == 'true'
+    if: >-
+      always() &&
+      needs.plan.result == 'success' &&
+      needs.ci-ok.result == 'success' &&
+      (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') &&
+      ((github.event_name == 'push' && needs.plan.outputs.console_affected == 'true') ||
+       (github.event_name == 'workflow_dispatch' && inputs.deploy_all == true))
     uses: ./.github/workflows/_deploy-console.yml
     with:
       environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
@@ -318,7 +337,13 @@ jobs:
   deploy-storybook-web:
     name: Deploy Web Storybook
     needs: [plan, ci-ok]
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') && needs.plan.outputs.storybook_affected == 'true'
+    if: >-
+      always() &&
+      needs.plan.result == 'success' &&
+      needs.ci-ok.result == 'success' &&
+      (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') &&
+      ((github.event_name == 'push' && needs.plan.outputs.storybook_affected == 'true') ||
+       (github.event_name == 'workflow_dispatch' && inputs.deploy_all == true))
     uses: ./.github/workflows/_deploy-storybook.yml
     with:
       project: '@timmbr/storybook'
@@ -329,7 +354,13 @@ jobs:
   deploy-storybook-native:
     name: Deploy Native-Preview Storybook
     needs: [plan, ci-ok]
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') && needs.plan.outputs.native_storybook_affected == 'true'
+    if: >-
+      always() &&
+      needs.plan.result == 'success' &&
+      needs.ci-ok.result == 'success' &&
+      (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') &&
+      ((github.event_name == 'push' && needs.plan.outputs.native_storybook_affected == 'true') ||
+       (github.event_name == 'workflow_dispatch' && inputs.deploy_all == true))
     uses: ./.github/workflows/_deploy-storybook.yml
     with:
       project: '@timmbr/native-storybook'
@@ -340,7 +371,13 @@ jobs:
   deploy-core:
     name: Deploy Core (Render)
     needs: [plan, ci-ok]
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') && needs.plan.outputs.core_affected == 'true'
+    if: >-
+      always() &&
+      needs.plan.result == 'success' &&
+      needs.ci-ok.result == 'success' &&
+      (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') &&
+      ((github.event_name == 'push' && needs.plan.outputs.core_affected == 'true') ||
+       (github.event_name == 'workflow_dispatch' && inputs.deploy_all == true))
     uses: ./.github/workflows/_deploy-core.yml
     with:
       environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
@@ -349,7 +386,13 @@ jobs:
   deploy-forge:
     name: Deploy Forge (Render)
     needs: [plan, ci-ok]
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') && needs.plan.outputs.forge_affected == 'true'
+    if: >-
+      always() &&
+      needs.plan.result == 'success' &&
+      needs.ci-ok.result == 'success' &&
+      (github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/main') &&
+      ((github.event_name == 'push' && needs.plan.outputs.forge_affected == 'true') ||
+       (github.event_name == 'workflow_dispatch' && inputs.deploy_all == true))
     uses: ./.github/workflows/_deploy-forge.yml
     with:
       environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
