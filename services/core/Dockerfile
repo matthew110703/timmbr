@@ -26,12 +26,17 @@ RUN PRISMA_DIR=$(node -e "const p=require('path'); console.log(p.resolve(p.dirna
 
 FROM node:24.22.1-slim AS runtime
 WORKDIR /app
-ENV NODE_ENV=production
+ENV NODE_ENV=production \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
 COPY --from=builder /app/deploy/core ./
 
-# Verify generated Prisma Client loads cleanly inside the runtime image
-RUN node -e "const { PrismaClient } = require('@prisma/client'); if (typeof PrismaClient !== 'function') process.exit(1);"
+# Install Playwright Chromium and its OS runtime dependencies for invoice PDF rendering
+RUN ./node_modules/.bin/playwright install --with-deps chromium \
+    && rm -rf /var/lib/apt/lists/*
+
+# Verify generated Prisma Client and Playwright Chromium binary are ready in runtime image
+RUN node -e "const { PrismaClient } = require('@prisma/client'); const { chromium } = require('playwright'); const fs = require('node:fs'); if (typeof PrismaClient !== 'function' || !fs.existsSync(chromium.executablePath())) process.exit(1);"
 
 EXPOSE 8000
 CMD ["node", "dist/main.js"]
