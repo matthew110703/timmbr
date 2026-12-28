@@ -35,8 +35,8 @@ jobs:
         with:
           run_install: false
 
-      # Omit pnpm cache on tag-triggered release builds to prevent cache poisoning (zizmor).
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      # Omit pnpm cache on tag-triggered release builds to prevent cache poisoning.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4 # zizmor: ignore[cache-poisoning] setup-node@v4 disables cache when cache input is omitted
         with:
           node-version-file: .nvmrc
 
