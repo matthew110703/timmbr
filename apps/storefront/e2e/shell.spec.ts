@@ -14,20 +14,22 @@ test.describe('Storefront Critical Journeys @smoke', () => {
     await page.goto('/');
     await expect(page).toHaveTitle(/timmbr/i);
 
+    const header = page.getByRole('banner');
+
     // Brand logo
-    await expect(page.getByAltText('timmbr - Solid Wood Furniture')).toBeVisible();
+    await expect(header.getByAltText('timmbr - Solid Wood Furniture').first()).toBeVisible();
 
     // Navigation links
-    await expect(page.getByRole('link', { name: 'Living Room' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Dining Room' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Bedroom' })).toBeVisible();
+    await expect(header.getByRole('link', { name: 'Living Room' }).first()).toBeVisible();
+    await expect(header.getByRole('link', { name: 'Dining Room' }).first()).toBeVisible();
+    await expect(header.getByRole('link', { name: 'Bedroom' }).first()).toBeVisible();
 
     // Action buttons
     // Signed out, the profile action is a button that opens the auth modal
-    await expect(page.getByRole('button', { name: /user account/i }).first()).toBeVisible();
-    await expect(page.getByRole('link', { name: /cart/i })).toBeVisible();
+    await expect(header.getByRole('button', { name: /user account/i }).first()).toBeVisible();
+    await expect(header.getByRole('link', { name: /cart/i }).first()).toBeVisible();
 
     // Search trigger
-    await expect(page.getByRole('button', { name: /search/i })).toBeVisible();
+    await expect(header.getByRole('button', { name: /search/i }).first()).toBeVisible();
   });
 });
