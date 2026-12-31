@@ -87,19 +87,29 @@ jobs:
         run: |
           set -euo pipefail
           health_url="https://${CONSOLE_DOMAIN}/health"
-          body=$(curl -fsS --max-time 20 "$health_url")
-          status=$(jq -r '.status // empty' <<< "$body")
-          service=$(jq -r '.service // empty' <<< "$body")
-          if [ "$status" != "ok" ] || [ "$service" != "console" ]; then
-            echo "::error::Console /health returned unexpected payload: $body"
+          healthy=false
+          for attempt in $(seq 1 6); do
+            resp=$(curl -sS --max-time 20 -w '\n%{http_code}' "$health_url" || true)
+            code=$(tail -n 1 <<< "$resp")
+            body=$(sed '$d' <<< "$resp")
+            status=$(jq -r '.status // empty' <<< "$body" 2>/dev/null || true)
+            service=$(jq -r '.service // empty' <<< "$body" 2>/dev/null || true)
+            echo "Attempt $attempt/6: $code $health_url (service=${service:-none}, status=${status:-none})"
+            if [ "$code" = "200" ] && [ "$status" = "ok" ] && [ "$service" = "console" ]; then
+              healthy=true
+              break
+            fi
+            sleep 5
+          done
+          if [ "$healthy" != "true" ]; then
+            echo "::error::Console /health did not return HTTP 200 with {status: ok, service: console} after 6 attempts."
             exit 1
           fi
-          echo "200 $health_url ($service: $status)"
 
           login_url="https://${CONSOLE_DOMAIN}/login"
-          code=$(curl -s -o /dev/null --max-time 20 -w '%{http_code}' "$login_url" || echo 000)
+          code=$(curl -s -o /dev/null --max-time 20 -w '%{http_code}' "$login_url" || true)
           echo "$code $login_url"
-          if [ "$code" -ne 200 ]; then
+          if [ "$code" != "200" ]; then
             echo "::error::$login_url returned $code (expected 200)"
             exit 1
           fi
