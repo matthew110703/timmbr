@@ -17,7 +17,7 @@
     "@storybook/addon-mcp": "^10.6.0",
     "@storybook/addon-themes": "^10.6.0",
     "@storybook/nextjs-vite": "^10.6.0",
-    "@storybook/react": "^10.6.0",
+    "@storybook/react": "^11.1.1",
     "@tailwindcss/vite": "^4.3.3",
     "@timmbr/icons": "workspace:*",
     "@timmbr/native-ui": "workspace:*",
