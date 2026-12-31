@@ -6,7 +6,7 @@ name: Staging Deploy
 # check run, and stale-run status before deploying affected targets and recording provenance.
 
 on:
-  workflow_run:
+  workflow_run: # zizmor: ignore[dangerous-triggers] hardened boundary: validates immutable workflow_id, repo, staging branch, push-only event, CI OK, zero PR artifacts
     workflows: ['PR Validation']
     types: [completed]
 
