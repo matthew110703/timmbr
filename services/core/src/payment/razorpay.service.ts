@@ -174,6 +174,10 @@ export class RazorpayService {
       throw new InvalidWebhookSignatureException('Missing signature header.');
     }
 
+    if (typeof rawBody !== 'string' || rawBody.length === 0) {
+      throw new InvalidWebhookSignatureException('Missing raw webhook body.');
+    }
+
     const expectedSignature = crypto
       .createHmac('sha256', this.webhookSecret)
       .update(rawBody)

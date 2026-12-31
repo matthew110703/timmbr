@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { UserRole, UserStatus } from '@prisma/client';
 import { UserDeactivatedException } from '@/common/exceptions/user.exception';
 import { AccessTokenStrategy } from './access-token.strategy';
@@ -61,7 +62,7 @@ describe('AccessTokenStrategy', () => {
     ).rejects.toThrow(UserDeactivatedException);
   });
 
-  it('falls back to original payload when user record is missing', async () => {
+  it('rejects JWT with UnauthorizedException when user record no longer exists (AUD-009)', async () => {
     const payload: JwtPayload = {
       sub: 'missing-id',
       email: 'test@timmbr.com',
@@ -70,6 +71,6 @@ describe('AccessTokenStrategy', () => {
     };
     authRepository.findUserById.mockResolvedValue(null);
 
-    await expect(strategy.validate(payload)).resolves.toEqual(payload);
+    await expect(strategy.validate(payload)).rejects.toThrow(UnauthorizedException);
   });
 });

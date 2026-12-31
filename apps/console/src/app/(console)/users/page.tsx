@@ -1,7 +1,7 @@
 import React from 'react';
 import { safeApiCall } from '@timmbr/utils';
 import { UserListView } from './_components/UserListView';
-import { usersApi } from './api/users';
+import { usersApi } from './api';
 import { strings } from './strings';
 import type { UserRole, UserStatus } from './types';
 

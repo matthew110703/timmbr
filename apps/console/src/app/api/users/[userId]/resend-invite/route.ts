@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { usersApi } from '@/app/(console)/users/api/users';
+import { usersApi } from '@/app/(console)/users/api';
 import { toBffErrorResponse } from '@/lib/api';
 
 export const dynamic = 'force-dynamic';

@@ -1,3 +1,4 @@
+import * as crypto from 'crypto';
 import { byVariantId } from '@/common/utils/helpers';
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
@@ -23,11 +24,20 @@ export class WebhookService {
     rawBody: string,
     signature: string,
     payload: any,
+    headerEventId?: string,
   ): Promise<{ received: boolean; idempotent?: boolean }> {
     // 1. Verify Razorpay webhook signature
     this.razorpayService.verifyWebhookSignature(rawBody, signature);
 
-    const eventId = payload?.id || payload?.event_id || `evt_${Date.now()}`;
+    // Deterministic event ID: prefer Razorpay's delivery header, then payload IDs,
+    // then SHA-256 of the raw body (never Date.now(), which breaks retry idempotency).
+    const bodyForHash =
+      typeof rawBody === 'string' && rawBody.length > 0 ? rawBody : JSON.stringify(payload ?? {});
+    const eventId =
+      headerEventId?.trim() ||
+      payload?.id ||
+      payload?.event_id ||
+      `sha256_${crypto.createHash('sha256').update(bodyForHash).digest('hex')}`;
     const eventType = payload?.event || 'unknown';
 
     // 2. Check idempotency
@@ -145,9 +155,15 @@ export class WebhookService {
       if (providerOrderId) {
         const payment = await this.paymentRepository.findByProviderOrderId(providerOrderId);
         if (payment && payment.status === PaymentStatus.PENDING) {
-          await this.paymentRepository.update(payment.id, {
-            status: PaymentStatus.FAILED,
-            ...(providerPaymentId && { providerPaymentId }),
+          // Guarded update ensures out-of-order payment.failed never overwrites a PAID payment.
+          await this.prisma.$transaction(async (tx) => {
+            await tx.payment.updateMany({
+              where: { id: payment.id, status: PaymentStatus.PENDING },
+              data: {
+                status: PaymentStatus.FAILED,
+                ...(providerPaymentId && { providerPaymentId }),
+              },
+            });
           });
         }
       }

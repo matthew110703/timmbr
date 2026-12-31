@@ -115,6 +115,38 @@ impl JobRepository {
         }
     }
 
+    /// Record retry attempt for an expired lease ONLY if the job is still PROCESSING
+    /// with an expired lease (prevents clobbering renewed or completed jobs).
+    pub async fn record_expired_lease_retry(
+        &self,
+        id: Uuid,
+        error_details: &str,
+    ) -> ForgeResult<Option<i32>> {
+        let now = Utc::now();
+        let retry_count: Option<i32> = sqlx::query_scalar(
+            r#"
+            UPDATE processing_jobs
+            SET status = 'QUEUED',
+                retry_count = retry_count + 1,
+                lease_expires_at = NULL,
+                error_details = $2,
+                updated_at = $3
+            WHERE id = $1
+              AND status = 'PROCESSING'
+              AND lease_expires_at < $3
+            RETURNING retry_count
+            "#,
+        )
+        .bind(id)
+        .bind(error_details)
+        .bind(now)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(ForgeError::Database)?;
+
+        Ok(retry_count)
+    }
+
     /// Record retry attempt: increments retry_count atomically and resets status to QUEUED
     pub async fn record_retry(&self, id: Uuid, error_details: &str) -> ForgeResult<i32> {
         let now = Utc::now();

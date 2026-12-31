@@ -570,7 +570,7 @@ impl ImportValidator {
 
                 // Price
                 let price_str = item.fields.get("price").cloned().unwrap_or_default();
-                let price = match Decimal::from_str(&price_str) {
+                let price = match Decimal::from_str(price_str.trim()) {
                     Ok(p) if p > Decimal::ZERO => p,
                     _ => {
                         group_issues.push(ProductImportIssue {
