@@ -111,20 +111,30 @@ jobs:
         run: |
           set -euo pipefail
           health_url="https://${STOREFRONT_DOMAIN}/health"
-          body=$(curl -fsS --max-time 20 "$health_url")
-          status=$(jq -r '.status // empty' <<< "$body")
-          if [ "$status" != "healthy" ] && [ "$status" != "ok" ]; then
-            echo "::error::Storefront /health returned unexpected payload: $body"
+          healthy=false
+          for attempt in $(seq 1 6); do
+            resp=$(curl -sS --max-time 20 -w '\n%{http_code}' "$health_url" || true)
+            code=$(tail -n 1 <<< "$resp")
+            body=$(sed '$d' <<< "$resp")
+            status=$(jq -r '.status // empty' <<< "$body" 2>/dev/null || true)
+            echo "Attempt $attempt/6: $code $health_url (status=${status:-none})"
+            if [ "$code" = "200" ] && { [ "$status" = "healthy" ] || [ "$status" = "ok" ]; }; then
+              healthy=true
+              break
+            fi
+            sleep 5
+          done
+          if [ "$healthy" != "true" ]; then
+            echo "::error::Storefront /health did not return HTTP 200 with status=healthy|ok after 6 attempts."
             exit 1
           fi
-          echo "200 $health_url ($status)"
 
           for path in / /products /checkout /account; do
             url="https://${STOREFRONT_DOMAIN}${path}"
-            code=$(curl -s -o /dev/null --max-time 20 -w '%{http_code}' "$url" || echo 000)
+            code=$(curl -s -o /dev/null --max-time 20 -w '%{http_code}' "$url" || true)
             echo "$code $url"
-            if [ "$code" -lt 200 ] || [ "$code" -ge 400 ]; then
-              echo "::error::$url returned $code"
+            if [ -z "$code" ] || [ "$code" -lt 200 ] || [ "$code" -ge 400 ]; then
+              echo "::error::$url returned ${code:-000}"
               exit 1
             fi
           done
