@@ -7,6 +7,14 @@ on:
         description: 'staging | production'
         type: string
         required: true
+      commit_sha:
+        description: 'Exact 40-char commit SHA to deploy'
+        type: string
+        required: true
+    outputs:
+      deploy_url:
+        description: 'Deployed Vercel URL'
+        value: ${{ jobs.deploy.outputs.deploy_url }}
 
 permissions:
   contents: read
@@ -15,9 +23,15 @@ jobs:
   deploy:
     name: Console → ${{ inputs.environment }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     environment:
       name: ${{ inputs.environment }}
       url: ${{ steps.deploy.outputs.url }}
+    concurrency:
+      group: deploy-console-${{ inputs.environment }}
+      cancel-in-progress: false
+    outputs:
+      deploy_url: ${{ steps.deploy.outputs.url }}
     env:
       DEPLOY_ENV: ${{ inputs.environment }}
       CONSOLE_DOMAIN: ${{ vars.CONSOLE_DOMAIN }}
@@ -27,6 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.commit_sha }}
           persist-credentials: false
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -38,10 +53,10 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
 
-      - name: Verify Vercel configuration
+      - name: Verify Vercel & smoke configuration (fail-closed)
         run: |
-          if [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ] || [ -z "$VERCEL_TOKEN" ]; then
-            echo "::error::Missing VERCEL_ORG_ID, VERCEL_PROJECT_ID_CONSOLE, or VERCEL_TOKEN."
+          if [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ] || [ -z "$VERCEL_TOKEN" ] || [ -z "$CONSOLE_DOMAIN" ]; then
+            echo "::error::Missing VERCEL_ORG_ID, VERCEL_PROJECT_ID_CONSOLE, VERCEL_TOKEN, or CONSOLE_DOMAIN."
             exit 1
           fi
 
@@ -63,7 +78,28 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
       - name: Alias staging domain
-        if: inputs.environment == 'staging' && vars.CONSOLE_DOMAIN != ''
+        if: inputs.environment == 'staging'
         env:
           DEPLOY_URL: ${{ steps.deploy.outputs.url }}
         run: vercel alias set "$DEPLOY_URL" "$CONSOLE_DOMAIN" --token="$VERCEL_TOKEN"
+
+      - name: Post-deploy health & login smoke check
+        run: |
+          set -euo pipefail
+          health_url="https://${CONSOLE_DOMAIN}/health"
+          body=$(curl -fsS --max-time 20 "$health_url")
+          status=$(jq -r '.status // empty' <<< "$body")
+          service=$(jq -r '.service // empty' <<< "$body")
+          if [ "$status" != "ok" ] || [ "$service" != "console" ]; then
+            echo "::error::Console /health returned unexpected payload: $body"
+            exit 1
+          fi
+          echo "200 $health_url ($service: $status)"
+
+          login_url="https://${CONSOLE_DOMAIN}/login"
+          code=$(curl -s -o /dev/null --max-time 20 -w '%{http_code}' "$login_url" || echo 000)
+          echo "$code $login_url"
+          if [ "$code" -ne 200 ]; then
+            echo "::error::$login_url returned $code (expected 200)"
+            exit 1
+          fi

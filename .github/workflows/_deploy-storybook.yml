@@ -18,6 +18,14 @@ on:
         description: 'staging | production'
         type: string
         required: true
+      commit_sha:
+        description: 'Exact 40-char commit SHA to deploy'
+        type: string
+        required: true
+    outputs:
+      deploy_url:
+        description: 'Deployed Vercel URL'
+        value: ${{ jobs.deploy.outputs.deploy_url }}
 
 permissions:
   contents: read
@@ -26,9 +34,15 @@ jobs:
   deploy:
     name: ${{ inputs.project }} → ${{ inputs.environment }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     environment:
       name: ${{ inputs.environment }}
       url: ${{ steps.deploy.outputs.url }}
+    concurrency:
+      group: deploy-${{ inputs.project_var_key }}-${{ inputs.environment }}
+      cancel-in-progress: false
+    outputs:
+      deploy_url: ${{ steps.deploy.outputs.url }}
     env:
       DEPLOY_ENV: ${{ inputs.environment }}
       PROJECT_VAR_KEY: ${{ inputs.project_var_key }}
@@ -38,6 +52,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.commit_sha }}
           persist-credentials: false
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -74,3 +89,26 @@ jobs:
             url=$(vercel deploy --prebuilt --token="$VERCEL_TOKEN")
           fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Post-deploy HTTP 200 smoke check
+        env:
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          set -euo pipefail
+          if [ -z "$DEPLOY_URL" ]; then
+            echo "::error::Vercel deploy did not return a URL."
+            exit 1
+          fi
+          index_url="${DEPLOY_URL%/}/index.json"
+          code=$(curl -s -o /dev/null --max-time 20 -w '%{http_code}' "$index_url" || echo 000)
+          echo "$code $index_url"
+          if [ "$code" -eq 200 ]; then
+            exit 0
+          fi
+          root_url="${DEPLOY_URL%/}/"
+          root_code=$(curl -s -o /dev/null --max-time 20 -w '%{http_code}' "$root_url" || echo 000)
+          echo "$root_code $root_url"
+          if [ "$root_code" -ne 200 ]; then
+            echo "::error::Storybook smoke check failed ($index_url=$code, $root_url=$root_code)"
+            exit 1
+          fi

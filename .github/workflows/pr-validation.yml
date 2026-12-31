@@ -1,12 +1,10 @@
 name: PR Validation
 
-# Phase 4 modular, fail-closed validation pipeline.
-# Runs alongside legacy `ci.yml` during parallel soak using the non-colliding
-# gate name `CI OK (Next)` so branch ruleset #30711519 keeps unambiguous `CI OK`
-# until cutover in Phase 4/5.
+# Authoritative modular, fail-closed validation pipeline (cutover from legacy ci.yml).
+# Emits the single required status check `CI OK` enforced by GitHub ruleset #30711519.
 #
 # Note: `workflow_dispatch` is diagnostic-only and NEVER authorizes deployment
-# (Phase 5 deployment workflows accept only push-triggered validation runs).
+# (staging-deploy.yml and production-release.yml accept only push-triggered validation runs).
 
 on:
   pull_request:
@@ -25,7 +23,7 @@ concurrency:
 
 jobs:
   plan:
-    name: Affected Plan (Next)
+    name: Affected Plan
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -161,7 +159,7 @@ jobs:
       - run: pnpm test:infra
 
   js-checks:
-    name: JS/TS Checks (Next)
+    name: JS/TS Checks (Lint, Typecheck, Test, Build)
     needs: [plan]
     if: needs.plan.outputs.expect_js == 'true'
     runs-on: ubuntu-latest
@@ -222,7 +220,7 @@ jobs:
         run: pnpm exec nx run @timmbr/core:smoke:import
 
   storybook-checks:
-    name: Storybook Build Verification (Next)
+    name: Storybook Build Verification
     needs: [plan]
     if: needs.plan.outputs.expect_storybook == 'true'
     runs-on: ubuntu-latest
@@ -268,7 +266,7 @@ jobs:
           fi
 
   rust-checks:
-    name: Rust Checks (Next)
+    name: Rust Checks (timmbr-forge)
     needs: [plan]
     if: needs.plan.outputs.expect_rust == 'true'
     runs-on: ubuntu-latest
@@ -307,7 +305,7 @@ jobs:
         run: pnpm exec nx run-many -t fmt lint test build --projects=timmbr-forge
 
   core-migrations:
-    name: Core Prisma Migrations Check (Next)
+    name: Core Prisma Migrations Check
     needs: [plan]
     if: needs.plan.outputs.expect_prisma == 'true'
     runs-on: ubuntu-latest
@@ -367,7 +365,7 @@ jobs:
           retention-days: 7
 
   storefront-smoke:
-    name: Storefront Playwright Smoke (Next)
+    name: Storefront Playwright Smoke (@smoke)
     needs: [plan, js-checks]
     if: needs.plan.outputs.expect_smoke == 'true'
     runs-on: ubuntu-latest
@@ -428,8 +426,8 @@ jobs:
   # Strict fail-closed aggregate gate.
   # Cross-checks every conditional job's actual result against plan's `expect_*` flag;
   # an unexpectedly skipped, cancelled, or missing required job ALWAYS fails the gate.
-  ci-ok-next:
-    name: CI OK (Next)
+  ci-ok:
+    name: CI OK
     needs:
       - plan
       - security-and-workflows
