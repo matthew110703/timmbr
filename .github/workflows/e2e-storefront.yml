@@ -1,7 +1,7 @@
 name: Storefront Full E2E
 
 # Selective full Playwright E2E suite (runs on manual dispatch, PR label `run-e2e`,
-# or pushes to main touching apps/storefront) to save CI minutes while ci.yml
+# or pushes to main touching apps/storefront) to save CI minutes while pr-validation.yml
 # runs the fast @smoke suite on every affected storefront change.
 
 on:

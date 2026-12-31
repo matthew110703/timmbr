@@ -28,7 +28,7 @@ jobs:
   eligibility-gate:
     name: Production Promotion Eligibility Gate
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     permissions:
       contents: read
       actions: read

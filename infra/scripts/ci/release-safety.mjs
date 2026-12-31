@@ -325,7 +325,7 @@ async function getLatestSuccessfulDeployment(repo, environment) {
   return { results, latestSuccess };
 }
 
-async function waitForPushValidationRun(repo, workflowId, headSha, branch, maxWaitSeconds = 1200) {
+async function waitForPushValidationRun(repo, workflowId, headSha, branch, maxWaitSeconds = 2100) {
   const deadline = Date.now() + maxWaitSeconds * 1000;
   while (Date.now() < deadline) {
     const runsData = await ghApi(
@@ -473,7 +473,11 @@ async function runVerifyProductionPre() {
   // 3. Identify source staging commit from the merged staging -> main release PR
   const pulls = await ghApi(`/repos/${repo}/commits/${mainSha}/pulls`);
   const releasePr = (pulls || []).find(
-    (pr) => pr.base?.ref === 'main' && pr.head?.ref === 'staging' && pr.merged_at,
+    (pr) =>
+      pr.base?.ref === 'main' &&
+      pr.head?.ref === 'staging' &&
+      pr.head?.repo?.full_name === repo &&
+      pr.merged_at,
   );
 
   if (!releasePr || !releasePr.head?.sha) {
