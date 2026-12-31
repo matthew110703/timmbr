@@ -1,0 +1,251 @@
+name: Staging Deploy
+
+# Phase 5 hardened staging deployment workflow.
+# Triggered strictly by `workflow_run` completion of `PR Validation` (no workflow_dispatch).
+# Validates immutable workflow_id, repository, branch, push event, conclusion, exact `CI OK`
+# check run, and stale-run status before deploying affected targets and recording provenance.
+
+on:
+  workflow_run:
+    workflows: ['PR Validation']
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  verify-and-plan:
+    name: Verify Validation Boundary & Plan Staging Deploy
+    if: >-
+      github.event.workflow_run.repository.full_name == github.repository &&
+      github.event.workflow_run.head_branch == 'staging' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      deployments: read
+    outputs:
+      eligible: ${{ steps.boundary.outputs.eligible }}
+      stale: ${{ steps.boundary.outputs.stale }}
+      commit_sha: ${{ steps.boundary.outputs.commit_sha }}
+      validation_run_id: ${{ steps.boundary.outputs.validation_run_id }}
+      deploy_storefront: ${{ steps.affected.outputs.deploy_storefront }}
+      deploy_console: ${{ steps.affected.outputs.deploy_console }}
+      deploy_storybook: ${{ steps.affected.outputs.deploy_storybook }}
+      deploy_native_storybook: ${{ steps.affected.outputs.deploy_native_storybook }}
+      deploy_core: ${{ steps.affected.outputs.deploy_core }}
+      deploy_forge: ${{ steps.affected.outputs.deploy_forge }}
+    steps:
+      - name: Checkout trusted staging commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify workflow_run boundary, CI OK check, and stale-run guard
+        id: boundary
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WF_RUN_ID: ${{ github.event.workflow_run.id }}
+          WF_RUN_WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+          WF_RUN_REPOSITORY: ${{ github.event.workflow_run.repository.full_name }}
+          WF_RUN_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          WF_RUN_EVENT: ${{ github.event.workflow_run.event }}
+          WF_RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          WF_RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: node infra/scripts/ci/release-safety.mjs verify-staging
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.boundary.outputs.eligible == 'true'
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.boundary.outputs.eligible == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies for Nx affected planning
+        if: steps.boundary.outputs.eligible == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Compute affected staging deployment targets
+        id: affected
+        if: steps.boundary.outputs.eligible == 'true'
+        env:
+          PREV_DEPLOYED_SHA: ${{ steps.boundary.outputs.previous_deployed_sha }}
+          COMMIT_SHA: ${{ steps.boundary.outputs.commit_sha }}
+        run: |
+          set -euo pipefail
+          base_sha="$PREV_DEPLOYED_SHA"
+          if [ -z "$base_sha" ] || ! git cat-file -e "${base_sha}^{commit}" 2>/dev/null; then
+            base_sha=$(git rev-parse "${COMMIT_SHA}~1" 2>/dev/null || echo "")
+          fi
+          echo "Computing affected staging targets for ${base_sha:-<all>}..${COMMIT_SHA}"
+          NX_BASE="$base_sha" NX_HEAD="$COMMIT_SHA" node infra/scripts/ci/affected-targets.mjs
+
+  deploy-storefront:
+    name: Deploy Storefront (staging)
+    needs: [verify-and-plan]
+    if: needs.verify-and-plan.outputs.eligible == 'true' && needs.verify-and-plan.outputs.deploy_storefront == 'true'
+    uses: ./.github/workflows/_deploy-storefront.yml
+    with:
+      environment: staging
+      commit_sha: ${{ needs.verify-and-plan.outputs.commit_sha }}
+    secrets: inherit # zizmor: ignore[secrets-inherit] GitHub Actions forbids environment: on caller uses: jobs
+
+  deploy-console:
+    name: Deploy Console (staging)
+    needs: [verify-and-plan]
+    if: needs.verify-and-plan.outputs.eligible == 'true' && needs.verify-and-plan.outputs.deploy_console == 'true'
+    uses: ./.github/workflows/_deploy-console.yml
+    with:
+      environment: staging
+      commit_sha: ${{ needs.verify-and-plan.outputs.commit_sha }}
+    secrets: inherit # zizmor: ignore[secrets-inherit] GitHub Actions forbids environment: on caller uses: jobs
+
+  deploy-storybook:
+    name: Deploy Web Storybook (staging)
+    needs: [verify-and-plan]
+    if: needs.verify-and-plan.outputs.eligible == 'true' && needs.verify-and-plan.outputs.deploy_storybook == 'true'
+    uses: ./.github/workflows/_deploy-storybook.yml
+    with:
+      project: '@timmbr/storybook'
+      project_var_key: VERCEL_PROJECT_ID_STORYBOOK
+      environment: staging
+      commit_sha: ${{ needs.verify-and-plan.outputs.commit_sha }}
+    secrets: inherit # zizmor: ignore[secrets-inherit] GitHub Actions forbids environment: on caller uses: jobs
+
+  deploy-native-storybook:
+    name: Deploy Native-Preview Storybook (staging)
+    needs: [verify-and-plan]
+    if: needs.verify-and-plan.outputs.eligible == 'true' && needs.verify-and-plan.outputs.deploy_native_storybook == 'true'
+    uses: ./.github/workflows/_deploy-storybook.yml
+    with:
+      project: '@timmbr/native-storybook'
+      project_var_key: VERCEL_PROJECT_ID_NATIVE_STORYBOOK
+      environment: staging
+      commit_sha: ${{ needs.verify-and-plan.outputs.commit_sha }}
+    secrets: inherit # zizmor: ignore[secrets-inherit] GitHub Actions forbids environment: on caller uses: jobs
+
+  deploy-core:
+    name: Deploy Core (staging)
+    needs: [verify-and-plan]
+    if: needs.verify-and-plan.outputs.eligible == 'true' && needs.verify-and-plan.outputs.deploy_core == 'true'
+    uses: ./.github/workflows/_deploy-core.yml
+    with:
+      environment: staging
+      commit_sha: ${{ needs.verify-and-plan.outputs.commit_sha }}
+    secrets: inherit # zizmor: ignore[secrets-inherit] GitHub Actions forbids environment: on caller uses: jobs
+
+  deploy-forge:
+    name: Deploy Forge (staging)
+    needs: [verify-and-plan]
+    if: needs.verify-and-plan.outputs.eligible == 'true' && needs.verify-and-plan.outputs.deploy_forge == 'true'
+    uses: ./.github/workflows/_deploy-forge.yml
+    with:
+      environment: staging
+      commit_sha: ${{ needs.verify-and-plan.outputs.commit_sha }}
+    secrets: inherit # zizmor: ignore[secrets-inherit] GitHub Actions forbids environment: on caller uses: jobs
+
+  record-provenance:
+    name: Record Staging Provenance
+    needs:
+      - verify-and-plan
+      - deploy-storefront
+      - deploy-console
+      - deploy-storybook
+      - deploy-native-storybook
+      - deploy-core
+      - deploy-forge
+    if: always() && needs.verify-and-plan.outputs.eligible == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      deployments: write
+    steps:
+      - name: Checkout trusted staging commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.verify-and-plan.outputs.commit_sha }}
+          persist-credentials: false
+
+      - name: Evaluate deployment outcomes and record GitHub Deployment
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEPLOY_ENVIRONMENT: staging
+          COMMIT_SHA: ${{ needs.verify-and-plan.outputs.commit_sha }}
+          VALIDATION_RUN_ID: ${{ needs.verify-and-plan.outputs.validation_run_id }}
+          EXP_STOREFRONT: ${{ needs.verify-and-plan.outputs.deploy_storefront }}
+          RES_STOREFRONT: ${{ needs.deploy-storefront.result }}
+          URL_STOREFRONT: ${{ needs.deploy-storefront.outputs.deploy_url }}
+          EXP_CONSOLE: ${{ needs.verify-and-plan.outputs.deploy_console }}
+          RES_CONSOLE: ${{ needs.deploy-console.result }}
+          URL_CONSOLE: ${{ needs.deploy-console.outputs.deploy_url }}
+          EXP_STORYBOOK: ${{ needs.verify-and-plan.outputs.deploy_storybook }}
+          RES_STORYBOOK: ${{ needs.deploy-storybook.result }}
+          URL_STORYBOOK: ${{ needs.deploy-storybook.outputs.deploy_url }}
+          EXP_NATIVE_SB: ${{ needs.verify-and-plan.outputs.deploy_native_storybook }}
+          RES_NATIVE_SB: ${{ needs.deploy-native-storybook.result }}
+          URL_NATIVE_SB: ${{ needs.deploy-native-storybook.outputs.deploy_url }}
+          EXP_CORE: ${{ needs.verify-and-plan.outputs.deploy_core }}
+          RES_CORE: ${{ needs.deploy-core.result }}
+          URL_CORE: ${{ needs.deploy-core.outputs.deploy_url }}
+          ID_CORE: ${{ needs.deploy-core.outputs.deploy_id }}
+          EXP_FORGE: ${{ needs.verify-and-plan.outputs.deploy_forge }}
+          RES_FORGE: ${{ needs.deploy-forge.result }}
+          URL_FORGE: ${{ needs.deploy-forge.outputs.deploy_url }}
+          ID_FORGE: ${{ needs.deploy-forge.outputs.deploy_id }}
+        run: |
+          set -euo pipefail
+          overall="success"
+          check_target() {
+            local name="$1" exp="$2" res="$3"
+            if [ "$exp" = "true" ] && [ "$res" != "success" ]; then
+              echo "::error::Staging deploy target '$name' was expected to succeed but ended with '$res'."
+              overall="failure"
+            elif [ "$exp" != "true" ] && [ "$res" != "skipped" ] && [ "$res" != "success" ]; then
+              echo "::error::Staging deploy target '$name' ended unexpectedly with '$res'."
+              overall="failure"
+            fi
+          }
+          check_target "storefront" "$EXP_STOREFRONT" "$RES_STOREFRONT"
+          check_target "console" "$EXP_CONSOLE" "$RES_CONSOLE"
+          check_target "storybook" "$EXP_STORYBOOK" "$RES_STORYBOOK"
+          check_target "native-storybook" "$EXP_NATIVE_SB" "$RES_NATIVE_SB"
+          check_target "core" "$EXP_CORE" "$RES_CORE"
+          check_target "forge" "$EXP_FORGE" "$RES_FORGE"
+
+          targets_json=$(jq -nc \
+            --arg rs "$RES_STOREFRONT" --arg us "$URL_STOREFRONT" \
+            --arg rc "$RES_CONSOLE" --arg uc "$URL_CONSOLE" \
+            --arg rsb "$RES_STORYBOOK" --arg usb "$URL_STORYBOOK" \
+            --arg rnsb "$RES_NATIVE_SB" --arg unsb "$URL_NATIVE_SB" \
+            --arg rcore "$RES_CORE" --arg ucore "$URL_CORE" --arg idcore "$ID_CORE" \
+            --arg rforge "$RES_FORGE" --arg uforge "$URL_FORGE" --arg idforge "$ID_FORGE" \
+            '{
+              storefront: { result: $rs, url: $us },
+              console: { result: $rc, url: $uc },
+              storybook: { result: $rsb, url: $usb },
+              native_storybook: { result: $rnsb, url: $unsb },
+              core: { result: $rcore, url: $ucore, deploy_id: $idcore },
+              forge: { result: $rforge, url: $uforge, deploy_id: $idforge }
+            }')
+
+          DEPLOY_STATE="$overall" DEPLOYED_TARGETS_JSON="$targets_json" \
+            node infra/scripts/ci/release-safety.mjs record-deployment
+
+          if [ "$overall" != "success" ]; then
+            exit 1
+          fi

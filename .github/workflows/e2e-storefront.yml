@@ -33,7 +33,7 @@ jobs:
       SKIP_ENV_VALIDATION: 1
       NEXT_PUBLIC_API_URL: http://127.0.0.1:9
       CORE_API_URL: http://127.0.0.1:9
-      CORE_INTERNAL_KEY: ci-placeholder-key-at-least-32-characters
+      CORE_INTERNAL_KEY: ci-dummy-000000000000000000000000000
       NEXT_PUBLIC_DOMAIN: localhost:3000
       STOREFRONT_URL: http://localhost:3000
     steps:

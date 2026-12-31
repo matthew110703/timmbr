@@ -7,6 +7,17 @@ on:
         description: 'staging | production'
         type: string
         required: true
+      commit_sha:
+        description: 'Exact 40-char commit SHA to deploy'
+        type: string
+        required: true
+    outputs:
+      deploy_id:
+        description: 'Render deploy ID'
+        value: ${{ jobs.deploy.outputs.deploy_id }}
+      deploy_url:
+        description: 'Core service URL'
+        value: ${{ jobs.deploy.outputs.deploy_url }}
 
 permissions:
   contents: read
@@ -15,58 +26,82 @@ jobs:
   deploy:
     name: Core → ${{ inputs.environment }}
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     environment:
       name: ${{ inputs.environment }}
       url: ${{ vars.CORE_API_URL }}
     concurrency:
       group: deploy-core-${{ inputs.environment }}
       cancel-in-progress: false
+    outputs:
+      deploy_id: ${{ steps.trigger.outputs.deploy_id }}
+      deploy_url: ${{ vars.CORE_API_URL }}
     env:
+      COMMIT_SHA: ${{ inputs.commit_sha }}
       RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL_CORE }}
       RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
       CORE_API_URL: ${{ vars.CORE_API_URL }}
     steps:
-      - name: Check configuration
+      - name: Check configuration (fail-closed)
         run: |
-          if [ -z "$RENDER_DEPLOY_HOOK_URL" ] || [ -z "$CORE_API_URL" ]; then
-            echo "::error::Missing RENDER_DEPLOY_HOOK_URL_CORE (secret) or CORE_API_URL (variable)."
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ] || [ -z "$RENDER_API_KEY" ] || [ -z "$CORE_API_URL" ]; then
+            echo "::error::Missing RENDER_DEPLOY_HOOK_URL_CORE, RENDER_API_KEY (secrets), or CORE_API_URL (variable)."
+            exit 1
+          fi
+          if ! [[ "$COMMIT_SHA" =~ ^[0-9a-fA-F]{40}$ ]]; then
+            echo "::error::Invalid commit_sha '$COMMIT_SHA' (expected 40-char SHA)."
             exit 1
           fi
 
-      - name: Trigger Render deploy pinned to commit
+      - name: Trigger Render deploy pinned to exact commit SHA
         id: trigger
         run: |
-          response=$(curl -fsS -X POST "${RENDER_DEPLOY_HOOK_URL}&ref=${GITHUB_SHA}")
+          set -euo pipefail
+          response=$(curl -fsS -X POST "${RENDER_DEPLOY_HOOK_URL}&ref=${COMMIT_SHA}")
           deploy_id=$(jq -r '.deploy.id // empty' <<< "$response")
           service_id=$(sed -nE 's|.*/deploy/(srv-[^?]+).*|\1|p' <<< "$RENDER_DEPLOY_HOOK_URL")
+          if [ -z "$deploy_id" ] || [ -z "$service_id" ]; then
+            echo "::error::Render deploy hook did not return a valid deploy_id/service_id."
+            exit 1
+          fi
+          echo "Triggered Render Core deploy $deploy_id on service $service_id for $COMMIT_SHA"
           echo "deploy_id=$deploy_id" >> "$GITHUB_OUTPUT"
           echo "service_id=$service_id" >> "$GITHUB_OUTPUT"
 
-      - name: Wait for deploy to go live
-        if: env.RENDER_API_KEY != '' && steps.trigger.outputs.deploy_id != ''
+      - name: Wait for Render deploy to go live
         timeout-minutes: 20
         env:
           SERVICE_ID: ${{ steps.trigger.outputs.service_id }}
           DEPLOY_ID: ${{ steps.trigger.outputs.deploy_id }}
         run: |
+          set -euo pipefail
           url="https://api.render.com/v1/services/${SERVICE_ID}/deploys/${DEPLOY_ID}"
           while true; do
             status=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "$url" | jq -r '.status')
             echo "$(date +%T) $status"
             case "$status" in
               live) exit 0 ;;
-              *failed|canceled|deactivated) echo "::error::Render deploy ended with status: $status" && exit 1 ;;
+              *failed|canceled|deactivated) echo "::error::Render Core deploy ended with status: $status" && exit 1 ;;
             esac
             sleep 15
           done
 
-      - name: Health check
+      - name: Verify /health/ready JSON contract (DB + Redis)
         run: |
+          set -euo pipefail
+          target="${CORE_API_URL%/}/health/ready"
           for attempt in $(seq 1 18); do
-            echo "Health check attempt $attempt/18..."
-            if curl -fsS --max-time 20 "${CORE_API_URL%/}/health"; then
-              echo && exit 0
+            echo "Core readiness probe attempt $attempt/18: $target"
+            body=$(curl -fsS --max-time 20 "$target" || true)
+            if [ -n "$body" ]; then
+              status=$(jq -r '.status // empty' <<< "$body" 2>/dev/null || true)
+              if [ "$status" = "ok" ]; then
+                echo "Core ready: $body"
+                exit 0
+              fi
+              echo "Unexpected readiness payload: $body"
             fi
             sleep 10
           done
-          echo "::error::${CORE_API_URL%/}/health did not return 200" && exit 1
+          echo "::error::${target} did not return HTTP 200 with status=ok"
+          exit 1

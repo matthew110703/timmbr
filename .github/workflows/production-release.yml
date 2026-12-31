@@ -1,0 +1,282 @@
+name: Production Release
+
+# Phase 5 protected production promotion workflow.
+# Triggered strictly by `push` to `main` (no workflow_dispatch or manual route).
+#
+# Architectural note (ADR-0003): Because the repository's default branch is `staging`
+# while the `production` GitHub Environment restricts deployments strictly to `main`,
+# using `on: push: branches: [main]` preserves GitHub's native `main`-only environment
+# branch policy (`github.ref == refs/heads/main`) without weakening protections.
+# Before entering the `production` environment, `eligibility-gate` still validates the
+# exact push-triggered `PR Validation` workflow (by immutable workflow_id), `CI OK == success`,
+# source `staging` deployment + health/smoke provenance, git ancestry & tree equivalence,
+# and pre-approval stale-release status. After reviewer approval, `production-approval`
+# re-runs the stale-release guard before any target deploys.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  eligibility-gate:
+    name: Production Promotion Eligibility Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      pull-requests: read
+      deployments: read
+    outputs:
+      eligible: ${{ steps.eligibility.outputs.eligible }}
+      stale: ${{ steps.eligibility.outputs.stale }}
+      commit_sha: ${{ steps.eligibility.outputs.commit_sha }}
+      source_staging_sha: ${{ steps.eligibility.outputs.source_staging_sha }}
+      validation_run_id: ${{ steps.eligibility.outputs.validation_run_id }}
+      deploy_storefront: ${{ steps.affected.outputs.deploy_storefront }}
+      deploy_console: ${{ steps.affected.outputs.deploy_console }}
+      deploy_storybook: ${{ steps.affected.outputs.deploy_storybook }}
+      deploy_native_storybook: ${{ steps.affected.outputs.deploy_native_storybook }}
+      deploy_core: ${{ steps.affected.outputs.deploy_core }}
+      deploy_forge: ${{ steps.affected.outputs.deploy_forge }}
+    steps:
+      - name: Checkout trusted main commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify CI OK, staging provenance, content equivalence, and stale-release guard
+        id: eligibility
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node infra/scripts/ci/release-safety.mjs verify-production-pre
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.eligibility.outputs.eligible == 'true'
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.eligibility.outputs.eligible == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies for Nx affected planning
+        if: steps.eligibility.outputs.eligible == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Compute affected production deployment targets
+        id: affected
+        if: steps.eligibility.outputs.eligible == 'true'
+        env:
+          PREV_DEPLOYED_SHA: ${{ steps.eligibility.outputs.previous_deployed_sha }}
+          COMMIT_SHA: ${{ steps.eligibility.outputs.commit_sha }}
+        run: |
+          set -euo pipefail
+          base_sha="$PREV_DEPLOYED_SHA"
+          if [ -n "$base_sha" ] && ! git cat-file -e "${base_sha}^{commit}" 2>/dev/null; then
+            base_sha=""
+          fi
+          echo "Computing affected production targets for ${base_sha:-<initial-all>}..${COMMIT_SHA}"
+          NX_BASE="$base_sha" NX_HEAD="$COMMIT_SHA" node infra/scripts/ci/affected-targets.mjs
+
+  production-approval:
+    name: Production Approval & Post-Approval Stale Check
+    needs: [eligibility-gate]
+    if: needs.eligibility-gate.outputs.eligible == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+    permissions:
+      contents: read
+      deployments: read
+    outputs:
+      approved_by: ${{ steps.postcheck.outputs.approved_by }}
+    steps:
+      - name: Checkout exact approved main commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.eligibility-gate.outputs.commit_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Re-verify commit is not superseded after approval
+        id: postcheck
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CANDIDATE_SHA: ${{ needs.eligibility-gate.outputs.commit_sha }}
+          APPROVER_ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          node infra/scripts/ci/release-safety.mjs verify-production-post
+          echo "approved_by=$APPROVER_ACTOR" >> "$GITHUB_OUTPUT"
+
+  deploy-storefront:
+    name: Deploy Storefront (production)
+    needs: [eligibility-gate, production-approval]
+    if: needs.eligibility-gate.outputs.deploy_storefront == 'true'
+    uses: ./.github/workflows/_deploy-storefront.yml
+    with:
+      environment: production
+      commit_sha: ${{ needs.eligibility-gate.outputs.commit_sha }}
+    secrets: inherit # zizmor: ignore[secrets-inherit] GitHub Actions forbids environment: on caller uses: jobs
+
+  deploy-console:
+    name: Deploy Console (production)
+    needs: [eligibility-gate, production-approval]
+    if: needs.eligibility-gate.outputs.deploy_console == 'true'
+    uses: ./.github/workflows/_deploy-console.yml
+    with:
+      environment: production
+      commit_sha: ${{ needs.eligibility-gate.outputs.commit_sha }}
+    secrets: inherit # zizmor: ignore[secrets-inherit] GitHub Actions forbids environment: on caller uses: jobs
+
+  deploy-storybook:
+    name: Deploy Web Storybook (production)
+    needs: [eligibility-gate, production-approval]
+    if: needs.eligibility-gate.outputs.deploy_storybook == 'true'
+    uses: ./.github/workflows/_deploy-storybook.yml
+    with:
+      project: '@timmbr/storybook'
+      project_var_key: VERCEL_PROJECT_ID_STORYBOOK
+      environment: production
+      commit_sha: ${{ needs.eligibility-gate.outputs.commit_sha }}
+    secrets: inherit # zizmor: ignore[secrets-inherit] GitHub Actions forbids environment: on caller uses: jobs
+
+  deploy-native-storybook:
+    name: Deploy Native-Preview Storybook (production)
+    needs: [eligibility-gate, production-approval]
+    if: needs.eligibility-gate.outputs.deploy_native_storybook == 'true'
+    uses: ./.github/workflows/_deploy-storybook.yml
+    with:
+      project: '@timmbr/native-storybook'
+      project_var_key: VERCEL_PROJECT_ID_NATIVE_STORYBOOK
+      environment: production
+      commit_sha: ${{ needs.eligibility-gate.outputs.commit_sha }}
+    secrets: inherit # zizmor: ignore[secrets-inherit] GitHub Actions forbids environment: on caller uses: jobs
+
+  deploy-core:
+    name: Deploy Core (production)
+    needs: [eligibility-gate, production-approval]
+    if: needs.eligibility-gate.outputs.deploy_core == 'true'
+    uses: ./.github/workflows/_deploy-core.yml
+    with:
+      environment: production
+      commit_sha: ${{ needs.eligibility-gate.outputs.commit_sha }}
+    secrets: inherit # zizmor: ignore[secrets-inherit] GitHub Actions forbids environment: on caller uses: jobs
+
+  deploy-forge:
+    name: Deploy Forge (production)
+    needs: [eligibility-gate, production-approval]
+    if: needs.eligibility-gate.outputs.deploy_forge == 'true'
+    uses: ./.github/workflows/_deploy-forge.yml
+    with:
+      environment: production
+      commit_sha: ${{ needs.eligibility-gate.outputs.commit_sha }}
+    secrets: inherit # zizmor: ignore[secrets-inherit] GitHub Actions forbids environment: on caller uses: jobs
+
+  record-release:
+    name: Record Production Release Provenance
+    needs:
+      - eligibility-gate
+      - production-approval
+      - deploy-storefront
+      - deploy-console
+      - deploy-storybook
+      - deploy-native-storybook
+      - deploy-core
+      - deploy-forge
+    if: always() && needs.production-approval.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      deployments: write
+    steps:
+      - name: Checkout exact released main commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.eligibility-gate.outputs.commit_sha }}
+          persist-credentials: false
+
+      - name: Evaluate production deployment outcomes and record release provenance
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEPLOY_ENVIRONMENT: production
+          COMMIT_SHA: ${{ needs.eligibility-gate.outputs.commit_sha }}
+          SOURCE_STAGING_SHA: ${{ needs.eligibility-gate.outputs.source_staging_sha }}
+          VALIDATION_RUN_ID: ${{ needs.eligibility-gate.outputs.validation_run_id }}
+          APPROVED_BY: ${{ needs.production-approval.outputs.approved_by }}
+          EXP_STOREFRONT: ${{ needs.eligibility-gate.outputs.deploy_storefront }}
+          RES_STOREFRONT: ${{ needs.deploy-storefront.result }}
+          URL_STOREFRONT: ${{ needs.deploy-storefront.outputs.deploy_url }}
+          EXP_CONSOLE: ${{ needs.eligibility-gate.outputs.deploy_console }}
+          RES_CONSOLE: ${{ needs.deploy-console.result }}
+          URL_CONSOLE: ${{ needs.deploy-console.outputs.deploy_url }}
+          EXP_STORYBOOK: ${{ needs.eligibility-gate.outputs.deploy_storybook }}
+          RES_STORYBOOK: ${{ needs.deploy-storybook.result }}
+          URL_STORYBOOK: ${{ needs.deploy-storybook.outputs.deploy_url }}
+          EXP_NATIVE_SB: ${{ needs.eligibility-gate.outputs.deploy_native_storybook }}
+          RES_NATIVE_SB: ${{ needs.deploy-native-storybook.result }}
+          URL_NATIVE_SB: ${{ needs.deploy-native-storybook.outputs.deploy_url }}
+          EXP_CORE: ${{ needs.eligibility-gate.outputs.deploy_core }}
+          RES_CORE: ${{ needs.deploy-core.result }}
+          URL_CORE: ${{ needs.deploy-core.outputs.deploy_url }}
+          ID_CORE: ${{ needs.deploy-core.outputs.deploy_id }}
+          EXP_FORGE: ${{ needs.eligibility-gate.outputs.deploy_forge }}
+          RES_FORGE: ${{ needs.deploy-forge.result }}
+          URL_FORGE: ${{ needs.deploy-forge.outputs.deploy_url }}
+          ID_FORGE: ${{ needs.deploy-forge.outputs.deploy_id }}
+        run: |
+          set -euo pipefail
+          overall="success"
+          check_target() {
+            local name="$1" exp="$2" res="$3"
+            if [ "$exp" = "true" ] && [ "$res" != "success" ]; then
+              echo "::error::Production deploy target '$name' was expected to succeed but ended with '$res'."
+              overall="failure"
+            elif [ "$exp" != "true" ] && [ "$res" != "skipped" ] && [ "$res" != "success" ]; then
+              echo "::error::Production deploy target '$name' ended unexpectedly with '$res'."
+              overall="failure"
+            fi
+          }
+          check_target "storefront" "$EXP_STOREFRONT" "$RES_STOREFRONT"
+          check_target "console" "$EXP_CONSOLE" "$RES_CONSOLE"
+          check_target "storybook" "$EXP_STORYBOOK" "$RES_STORYBOOK"
+          check_target "native-storybook" "$EXP_NATIVE_SB" "$RES_NATIVE_SB"
+          check_target "core" "$EXP_CORE" "$RES_CORE"
+          check_target "forge" "$EXP_FORGE" "$RES_FORGE"
+
+          targets_json=$(jq -nc \
+            --arg rs "$RES_STOREFRONT" --arg us "$URL_STOREFRONT" \
+            --arg rc "$RES_CONSOLE" --arg uc "$URL_CONSOLE" \
+            --arg rsb "$RES_STORYBOOK" --arg usb "$URL_STORYBOOK" \
+            --arg rnsb "$RES_NATIVE_SB" --arg unsb "$URL_NATIVE_SB" \
+            --arg rcore "$RES_CORE" --arg ucore "$URL_CORE" --arg idcore "$ID_CORE" \
+            --arg rforge "$RES_FORGE" --arg uforge "$URL_FORGE" --arg idforge "$ID_FORGE" \
+            '{
+              storefront: { result: $rs, url: $us },
+              console: { result: $rc, url: $uc },
+              storybook: { result: $rsb, url: $usb },
+              native_storybook: { result: $rnsb, url: $unsb },
+              core: { result: $rcore, url: $ucore, deploy_id: $idcore },
+              forge: { result: $rforge, url: $uforge, deploy_id: $idforge }
+            }')
+
+          DEPLOY_STATE="$overall" DEPLOYED_TARGETS_JSON="$targets_json" \
+            node infra/scripts/ci/release-safety.mjs record-deployment
+
+          if [ "$overall" != "success" ]; then
+            exit 1
+          fi
