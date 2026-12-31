@@ -35,7 +35,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "catalog:",
-    "eslint-config-next": "16.3.5",
+    "eslint-config-next": "16.5.3",
     "prettier": "catalog:",
     "tailwindcss": "^4",
     "typescript": "^5",
