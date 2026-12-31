@@ -12,7 +12,7 @@
     "build-storybook": "storybook build -o storybook-static"
   },
   "dependencies": {
-    "@storybook/addon-docs": "^10.6.0",
+    "@storybook/addon-docs": "^11.1.1",
     "@storybook/addon-links": "^10.6.0",
     "@storybook/addon-mcp": "^10.6.0",
     "@storybook/addon-themes": "^10.6.0",
