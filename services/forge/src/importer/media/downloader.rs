@@ -5,8 +5,10 @@ use reqwest::redirect::Policy;
 use reqwest::Client;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::time::Duration;
-use tracing::{debug, warn};
+use tracing::debug;
 use url::Url;
+
+const MAX_REDIRECTS: usize = 5;
 
 pub struct SsrfSafeDownloader {
     client: Client,
@@ -18,21 +20,11 @@ impl SsrfSafeDownloader {
     pub fn new(max_size_bytes: usize, timeout_secs: u64) -> Self {
         let timeout = Duration::from_secs(timeout_secs);
 
-        // Custom redirect policy that prevents following redirects to private/internal IPs
-        let redirect_policy = Policy::custom(|attempt| {
-            if attempt.previous().len() >= 5 {
-                return attempt.error("Too many redirects");
-            }
-            let target_url = attempt.url();
-            if let Err(e) = SsrfSafeDownloader::verify_url_target(target_url) {
-                return attempt.error(format!("SSRF redirect blocked: {e}"));
-            }
-            attempt.follow()
-        });
-
+        // Disable automatic redirects so `download()` resolves DNS and verifies
+        // every redirect hop against SSRF rules before following it (AUD-004).
         let client = Client::builder()
             .timeout(timeout)
-            .redirect(redirect_policy)
+            .redirect(Policy::none())
             .build()
             .unwrap_or_default();
 
@@ -41,6 +33,15 @@ impl SsrfSafeDownloader {
             max_size_bytes,
             timeout,
         }
+    }
+
+    /// Resolve a redirect `Location` header relative to `current_url` and validate scheme/host rules.
+    pub fn resolve_redirect_target(current_url: &Url, location: &str) -> ForgeResult<Url> {
+        let next_url = current_url.join(location).map_err(|e| {
+            ForgeError::SsrfViolation(format!("Invalid redirect target '{location}': {e}"))
+        })?;
+        Self::verify_url_target(&next_url)?;
+        Ok(next_url)
     }
 
     /// Verifies scheme and IP targets against SSRF
@@ -182,17 +183,46 @@ impl SsrfSafeDownloader {
         Ok(())
     }
 
-    /// Download media safely with streaming size cap
+    /// Download media safely with streaming size cap and DNS-verified redirect hops
     pub async fn download(&self, raw_url: &str) -> ForgeResult<(Bytes, &'static str)> {
-        let parsed_url = Url::parse(raw_url)
+        let mut current_url = Url::parse(raw_url)
             .map_err(|e| ForgeError::Media(format!("Invalid image URL '{raw_url}': {e}")))?;
 
-        self.resolve_and_verify(&parsed_url).await?;
+        let mut hops = 0usize;
+        let response = loop {
+            self.resolve_and_verify(&current_url).await?;
 
-        let response =
-            self.client.get(parsed_url).send().await.map_err(|e| {
-                ForgeError::Media(format!("HTTP request failed for '{raw_url}': {e}"))
-            })?;
+            let resp = self
+                .client
+                .get(current_url.clone())
+                .send()
+                .await
+                .map_err(|e| {
+                    ForgeError::Media(format!("HTTP request failed for '{raw_url}': {e}"))
+                })?;
+
+            if resp.status().is_redirection() {
+                if hops >= MAX_REDIRECTS {
+                    return Err(ForgeError::SsrfViolation(format!(
+                        "Too many redirects (>{MAX_REDIRECTS}) while fetching '{raw_url}'"
+                    )));
+                }
+                let location = resp
+                    .headers()
+                    .get(reqwest::header::LOCATION)
+                    .and_then(|v| v.to_str().ok())
+                    .ok_or_else(|| {
+                        ForgeError::Media(format!(
+                            "Redirect response for '{current_url}' missing valid Location header"
+                        ))
+                    })?;
+                current_url = Self::resolve_redirect_target(&current_url, location)?;
+                hops += 1;
+                continue;
+            }
+
+            break resp;
+        };
 
         let status = response.status();
         if !status.is_success() {
@@ -340,5 +370,61 @@ mod tests {
 
         let internal_url = Url::parse("http://app.internal/image.jpg").unwrap();
         assert!(SsrfSafeDownloader::verify_url_target(&internal_url).is_err());
+    }
+
+    #[test]
+    fn test_ssrf_ipv6_and_special_ranges_blocked() {
+        assert!(
+            SsrfSafeDownloader::check_ip_security("::ffff:127.0.0.1".parse().unwrap()).is_err()
+        );
+        assert!(SsrfSafeDownloader::check_ip_security("fc00::1".parse().unwrap()).is_err());
+        assert!(SsrfSafeDownloader::check_ip_security("fe80::1".parse().unwrap()).is_err());
+        assert!(SsrfSafeDownloader::check_ip_security("255.255.255.255".parse().unwrap()).is_err());
+        assert!(SsrfSafeDownloader::check_ip_security("224.0.0.1".parse().unwrap()).is_err());
+        assert!(SsrfSafeDownloader::check_ip_security("0.0.0.0".parse().unwrap()).is_err());
+    }
+
+    #[test]
+    fn test_ssrf_redirect_target_validation() {
+        let base = Url::parse("https://cdn.example.com/assets/pic.jpg").unwrap();
+
+        let rel = SsrfSafeDownloader::resolve_redirect_target(&base, "/v2/pic.webp").unwrap();
+        assert_eq!(rel.as_str(), "https://cdn.example.com/v2/pic.webp");
+
+        assert!(SsrfSafeDownloader::resolve_redirect_target(
+            &base,
+            "http://169.254.169.254/latest/"
+        )
+        .is_err());
+        assert!(
+            SsrfSafeDownloader::resolve_redirect_target(&base, "http://127.0.0.1:8000/secret")
+                .is_err()
+        );
+        assert!(SsrfSafeDownloader::resolve_redirect_target(&base, "file:///etc/passwd").is_err());
+    }
+
+    #[test]
+    fn test_detect_avif_and_short_buffers() {
+        let mut avif = [0u8; 16];
+        avif[4..8].copy_from_slice(b"ftyp");
+        avif[8..12].copy_from_slice(b"avif");
+        assert_eq!(
+            SsrfSafeDownloader::detect_image_extension(&avif),
+            Some("avif")
+        );
+        assert_eq!(
+            SsrfSafeDownloader::detect_image_extension(&[0xFF, 0xD8]),
+            None
+        );
+    }
+
+    #[tokio::test]
+    async fn test_download_rejects_loopback_target_via_dns_resolution() {
+        let downloader = SsrfSafeDownloader::new(1024 * 1024, 5);
+        let err = downloader
+            .download("http://localhost:8000/pic.png")
+            .await
+            .unwrap_err();
+        assert!(matches!(err, ForgeError::SsrfViolation(_)));
     }
 }

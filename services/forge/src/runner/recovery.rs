@@ -38,14 +38,17 @@ impl LeaseRecoveryManager {
                             "Detected abandoned job with expired lease"
                         );
 
-                        // Increment retry count atomically and re-queue if under limit
+                        // Increment retry count atomically ONLY if still PROCESSING with expired lease
                         match self
                             .ctx
                             .job_repo
-                            .record_retry(job.id, "Lease expired; requeued by recovery scanner")
+                            .record_expired_lease_retry(
+                                job.id,
+                                "Lease expired; requeued by recovery scanner",
+                            )
                             .await
                         {
-                            Ok(retries) if retries >= job.max_retries => {
+                            Ok(Some(retries)) if retries >= job.max_retries => {
                                 warn!(job_id = %job.id, retries = retries, "Abandoned job exhausted max retries");
                                 let _ = self
                                     .ctx
@@ -66,8 +69,11 @@ impl LeaseRecoveryManager {
                                     )
                                     .await;
                             }
-                            Ok(retries) => {
+                            Ok(Some(retries)) => {
                                 info!(job_id = %job.id, retries = retries, "Abandoned job lease reset to QUEUED");
+                            }
+                            Ok(None) => {
+                                info!(job_id = %job.id, "Skipped lease recovery; job was renewed or already completed");
                             }
                             Err(e) => {
                                 warn!(job_id = %job.id, error = %e, "Failed to record retry on abandoned job");

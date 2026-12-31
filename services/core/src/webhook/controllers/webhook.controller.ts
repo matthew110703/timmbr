@@ -33,9 +33,10 @@ export class WebhookController {
     @Req() req: FastifyRequest,
     @Headers('x-razorpay-signature') signature: string,
     @Body() payload: any,
+    @Headers('x-razorpay-event-id') headerEventId?: string,
   ): Promise<{ received: boolean; idempotent?: boolean }> {
     const rawBody = (req as any).rawBody as string;
-    return this.webhookService.handleRazorpayWebhook(rawBody, signature, payload);
+    return this.webhookService.handleRazorpayWebhook(rawBody, signature, payload, headerEventId);
   }
 
   @Post(WEBHOOK_ROUTES.ORDERS_CLEANUP)

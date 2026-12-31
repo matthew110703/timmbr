@@ -1,0 +1,10 @@
+{
+  "$comment": "Committed safe defaults for Local development mode. Never put real secrets here. Optional personal overrides can be placed in gitignored infra/dev/profiles/local.local.json.",
+  "mode": "local",
+  "coreApiUrl": "http://localhost:8000",
+  "forgeApiUrl": "http://localhost:8001",
+  "storefrontUrl": "http://localhost:3000",
+  "storefrontDomain": "localhost:3000",
+  "consoleUrl": "http://localhost:5000",
+  "companionApiUrl": "http://localhost:8000/api/v1"
+}

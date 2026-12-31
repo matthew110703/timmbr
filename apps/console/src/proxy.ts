@@ -10,8 +10,9 @@ const PUBLIC_PATHS = ['/login', '/accept-invite', '/forgot-password', '/reset-pa
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
-  // Ignore static assets, well-known devtools probes, or api calls
+  // Ignore static assets, health probes, well-known devtools probes, or api calls
   if (
+    pathname === '/health' ||
     pathname.startsWith('/.well-known') ||
     pathname.startsWith('/api') ||
     pathname.includes('.')

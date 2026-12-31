@@ -1,0 +1,204 @@
+name: Scheduled Full Quality & Security
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scheduled-quality-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  full-js-verify:
+    name: Full JS/TS & Storybook Verification (18 JS Projects + Infra)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      SKIP_ENV_VALIDATION: 1
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:8000
+      CORE_API_URL: http://127.0.0.1:8000
+      CORE_INTERNAL_KEY: ci-dummy-000000000000000000000000000
+      NEXT_PUBLIC_DOMAIN: localhost:3000
+      STOREFRONT_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @timmbr/core exec prisma generate
+      - run: pnpm test:infra
+      - run: pnpm exec nx run-many -t lint typecheck test build build-storybook --exclude=timmbr-forge --parallel=3
+      - run: pnpm exec nx run @timmbr/core:smoke:import
+
+  full-rust-verify:
+    name: Full Rust Verification (timmbr-forge)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master (2026-12-10)
+        with:
+          toolchain: 1.97.1
+          components: rustfmt, clippy
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: '. -> target/nx/build, target/nx/clippy, target/nx/test'
+
+      - run: pnpm exec nx run-many -t fmt lint test build --projects=timmbr-forge
+
+  full-prisma-verify:
+    name: Full Clean-DB Prisma Verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: timmbr_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ci" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/timmbr_ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @timmbr/core exec prisma validate
+      - run: pnpm --filter @timmbr/core exec prisma migrate deploy
+      - run: pnpm --filter @timmbr/core exec prisma migrate diff --from-config-datasource --to-schema prisma --exit-code
+
+  full-storefront-e2e:
+    name: Full Storefront Playwright E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      SKIP_ENV_VALIDATION: 1
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:9
+      CORE_API_URL: http://127.0.0.1:9
+      CORE_INTERNAL_KEY: ci-dummy-000000000000000000000000000
+      NEXT_PUBLIC_DOMAIN: localhost:3000
+      STOREFRONT_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec nx run @timmbr/storefront:build
+      - run: pnpm --filter @timmbr/storefront exec playwright install --with-deps chromium
+      - run: pnpm --filter @timmbr/storefront test:e2e
+
+      - name: Upload Playwright E2E diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scheduled-storefront-e2e-diagnostics
+          path: |
+            apps/storefront/playwright-report/
+            apps/storefront/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  full-security-scan:
+    name: Full Security & Vulnerability Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Full repository gitleaks scan (pinned v8.30.1 + SHA256)
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz" -o /tmp/gitleaks.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          /tmp/gitleaks dir --no-banner --redact --verbose .
+
+      - name: Scan lockfiles with OSV-Scanner (pinned v2.8.1 + SHA256)
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64" -o /tmp/osv-scanner
+          echo "57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f  /tmp/osv-scanner" | sha256sum -c -
+          chmod +x /tmp/osv-scanner
+          set +e
+          /tmp/osv-scanner scan --lockfile=pnpm-lock.yaml --lockfile=Cargo.lock --format=json --output=/tmp/osv-report.json
+          osv_code=$?
+          /tmp/osv-scanner scan --lockfile=pnpm-lock.yaml --lockfile=Cargo.lock || true
+          echo "OSV-Scanner exited with code $osv_code (pre-existing lockfile alerts tracked for Phase 6/7 triage)."
+
+      - name: Upload OSV-Scanner JSON report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scheduled-osv-report
+          path: /tmp/osv-report.json
+          if-no-files-found: ignore
+          retention-days: 14

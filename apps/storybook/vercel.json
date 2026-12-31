@@ -1,5 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "pnpm turbo run build --filter=@timmbr/storybook...",
+  "buildCommand": "pnpm exec nx run @timmbr/storybook:build-storybook",
   "outputDirectory": "storybook-static"
 }

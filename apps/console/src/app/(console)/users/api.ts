@@ -6,7 +6,7 @@ import type {
   CreateAdminUserPayload,
   GetAdminUsersParams,
   UpdateAdminUserPayload,
-} from '../types';
+} from './types';
 
 function normalizePaginated(
   res: PaginatedResult<AdminUserListItem> | AdminUserListItem[],

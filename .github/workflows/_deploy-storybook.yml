@@ -18,6 +18,14 @@ on:
         description: 'staging | production'
         type: string
         required: true
+      commit_sha:
+        description: 'Exact 40-char commit SHA to deploy'
+        type: string
+        required: true
+    outputs:
+      deploy_url:
+        description: 'Deployed Vercel URL'
+        value: ${{ jobs.deploy.outputs.deploy_url }}
 
 permissions:
   contents: read
@@ -26,9 +34,15 @@ jobs:
   deploy:
     name: ${{ inputs.project }} → ${{ inputs.environment }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     environment:
       name: ${{ inputs.environment }}
       url: ${{ steps.deploy.outputs.url }}
+    concurrency:
+      group: deploy-${{ inputs.project_var_key }}-${{ inputs.environment }}
+      cancel-in-progress: false
+    outputs:
+      deploy_url: ${{ steps.deploy.outputs.url }}
     env:
       DEPLOY_ENV: ${{ inputs.environment }}
       PROJECT_VAR_KEY: ${{ inputs.project_var_key }}
@@ -36,15 +50,16 @@ jobs:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       ALL_VARS: ${{ toJSON(vars) }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.commit_sha }}
           persist-credentials: false
 
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           run_install: false
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -74,3 +89,43 @@ jobs:
             url=$(vercel deploy --prebuilt --token="$VERCEL_TOKEN")
           fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Post-deploy Vercel readiness & HTTP smoke check
+        env:
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          set -euo pipefail
+          if [ -z "$DEPLOY_URL" ]; then
+            echo "::error::Vercel deploy did not return a URL."
+            exit 1
+          fi
+
+          # 1. Verify authenticated Vercel deployment status is READY with zero errors.
+          deploy_host="${DEPLOY_URL#https://}"
+          deploy_host="${deploy_host%%/*}"
+          api_body=$(curl -fsS --max-time 20 \
+            -H "Authorization: Bearer $VERCEL_TOKEN" \
+            "https://api.vercel.com/v13/deployments/${deploy_host}?teamId=${VERCEL_ORG_ID}")
+          ready_state=$(jq -r '.readyState // empty' <<< "$api_body")
+          error_code=$(jq -r '.errorCode // empty' <<< "$api_body")
+          echo "Vercel deployment $deploy_host readyState=$ready_state errorCode=${error_code:-none}"
+          if [ "$ready_state" != "READY" ] || [ -n "$error_code" ]; then
+            echo "::error::Vercel Storybook deployment is not READY (readyState=$ready_state, errorCode=$error_code)"
+            exit 1
+          fi
+
+          # 2. Probe /index.json: require HTTP 200 on public URLs, or verified Vercel SSO protection redirect on protected preview URLs.
+          index_url="${DEPLOY_URL%/}/index.json"
+          headers=$(curl -sS -D - -o /dev/null --max-time 20 "$index_url")
+          code=$(awk 'toupper($1) ~ /^HTTP\// { c=$2 } END { print c }' <<< "$headers")
+          location=$(awk 'BEGIN{IGNORECASE=1} /^location:/ { sub(/\r$/,""); print $2; exit }' <<< "$headers")
+          echo "$code $index_url (location=${location:-none})"
+          if [ "$code" = "200" ]; then
+            exit 0
+          fi
+          if { [ "$code" = "302" ] || [ "$code" = "401" ]; } && [[ "$location" == https://vercel.com/sso-api* ]]; then
+            echo "Verified Vercel Deployment Protection SSO gate active on preview URL."
+            exit 0
+          fi
+          echo "::error::Storybook smoke check failed ($index_url returned $code, location=${location:-none})"
+          exit 1

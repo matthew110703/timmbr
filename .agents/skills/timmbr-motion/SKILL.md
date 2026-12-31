@@ -5,14 +5,14 @@ description: Enforces centralized motion animation patterns, spring physics, and
 
 # Timmbr Motion Architecture Skill
 
-This skill governs the authoring, refactoring, and consumption of motion animations, physics models, and interactive transitions across the Timmbr Design System (`timmbr-ds`) and consuming applications (`timmbr-console`, `timmbr-storefront`).
+This skill governs the authoring, refactoring, and consumption of motion animations, physics models, and interactive transitions across the Timmbr Design System (`@timmbr/motion`, `@timmbr/ui`) and consuming applications (`@timmbr/console`, `@timmbr/storefront`).
 
 ---
 
 ## 1. Core Principles
 
 1. **Centralized in `@timmbr/motion`**:
-   - All motion physics, spring presets, transitions, and variants MUST live strictly within `@timmbr/motion` (`packages/motion`).
+   - All motion physics, spring presets, transitions, and variants MUST live strictly within `@timmbr/motion` (`packages/design-system/motion`).
    - Packages like `@timmbr/ui` or application code MUST ONLY consume these animations.
    - **Never** write ad-hoc variants, inline spring curves, or duplicate animation maps inside components.
 
@@ -100,8 +100,8 @@ export const MyComponent: React.FC<MyComponentProps> = ({
 
 ## 4. Checklist Before Finishing Motion Work
 
-- [ ] Are all new variants declared in `packages/motion/src/variants/`?
-- [ ] Are all new spring configs registered in `packages/motion/src/transitions/tokens.ts`?
+- [ ] Are all new variants declared in `packages/design-system/motion/src/variants/`?
+- [ ] Are all new spring configs registered in `packages/design-system/motion/src/transitions/tokens.ts`?
 - [ ] Does `@timmbr/ui` import motion variants from `@timmbr/motion` without local duplicate definitions?
 - [ ] Does the component gracefully handle `motion={false}` without console warnings or layout popping?
 - [ ] Did `pnpm --filter @timmbr/motion build` and `pnpm --filter @timmbr/ui build` pass?

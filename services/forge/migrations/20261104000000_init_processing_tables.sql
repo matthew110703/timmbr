@@ -1,3 +1,8 @@
+-- HISTORICAL REFERENCE SNAPSHOT ONLY (ADR-0004)
+-- Single source of truth for PostgreSQL DDL is `services/core/prisma/migrations/`.
+-- `timmbr-forge` no longer executes this SQL at startup; it performs read-only table
+-- verification against Prisma-managed tables to prevent schema drift.
+--
 -- Timmbr Processing Service Initial Tables
 -- Creates tables for background jobs, imports, groups, issues, assets, and external references.
 
