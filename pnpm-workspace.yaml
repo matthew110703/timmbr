@@ -12,7 +12,7 @@ nodeLinker: isolated
 catalog:
   eslint: '^9.39.5'
   prettier: '^3.5.3'
-  vitest: '^3.0.7'
+  vitest: '^4.1.11'
 
 allowBuilds:
   '@nestjs/core': true
