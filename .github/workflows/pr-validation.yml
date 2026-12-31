@@ -219,6 +219,10 @@ jobs:
         if: needs.plan.outputs.core_affected == 'true'
         run: pnpm exec nx run @timmbr/core:smoke:import
 
+      - name: Core Fastify HTTP integration tests
+        if: needs.plan.outputs.core_affected == 'true'
+        run: pnpm --filter @timmbr/core test:e2e
+
   storybook-checks:
     name: Storybook Build Verification
     needs: [plan]

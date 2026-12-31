@@ -24,6 +24,7 @@ describe('WebhookService', () => {
           orderId: 'order-uuid-1',
           status: PaymentStatus.PAID,
         }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       order: {
         findUnique: jest.fn().mockResolvedValue({
@@ -164,11 +165,47 @@ describe('WebhookService', () => {
     };
     await service.handleRazorpayWebhook(JSON.stringify(payload), 'sig_123', payload);
 
-    expect(paymentRepository.update).toHaveBeenCalledWith(
-      'pay-uuid-1',
-      expect.objectContaining({ status: PaymentStatus.FAILED }),
-    );
+    expect(tx.payment.updateMany).toHaveBeenCalledWith({
+      where: { id: 'pay-uuid-1', status: PaymentStatus.PENDING },
+      data: expect.objectContaining({ status: PaymentStatus.FAILED }),
+    });
     expect(invoiceIssuanceService.issueForConfirmedOrderSafely).not.toHaveBeenCalled();
+  });
+
+  it('uses deterministic x-razorpay-event-id or SHA-256 body hash instead of Date.now() (AUD-008)', async () => {
+    webhookRepository.findEvent.mockResolvedValue(null);
+    const payload = { event: 'payment.failed', payload: {} };
+    const raw = JSON.stringify(payload);
+
+    await service.handleRazorpayWebhook(raw, 'sig_123', payload, 'evt_from_header');
+    expect(webhookRepository.findEvent).toHaveBeenCalledWith('RAZORPAY', 'evt_from_header');
+
+    webhookRepository.findEvent.mockClear();
+    await service.handleRazorpayWebhook(raw, 'sig_123', payload);
+    const firstId = webhookRepository.findEvent.mock.calls[0][1];
+    expect(firstId).toMatch(/^sha256_[0-9a-f]{64}$/);
+
+    webhookRepository.findEvent.mockClear();
+    await service.handleRazorpayWebhook(raw, 'sig_123', payload);
+    const secondId = webhookRepository.findEvent.mock.calls[0][1];
+    expect(secondId).toBe(firstId);
+  });
+
+  it('does not overwrite an already PAID payment when an out-of-order payment.failed arrives', async () => {
+    webhookRepository.findEvent.mockResolvedValue(null);
+    paymentRepository.findByProviderOrderId.mockResolvedValue({
+      id: 'pay-uuid-1',
+      orderId: 'order-uuid-1',
+      status: PaymentStatus.PAID,
+    } as any);
+
+    const payload = {
+      id: 'evt_stale_failed',
+      event: 'payment.failed',
+      payload: { payment: { entity: { id: 'pay_rzp_123', order_id: 'order_rzp_123' } } },
+    };
+    await service.handleRazorpayWebhook(JSON.stringify(payload), 'sig_123', payload);
+    expect(tx.payment.updateMany).not.toHaveBeenCalled();
   });
 
   it('returns idempotent response if event was already processed', async () => {

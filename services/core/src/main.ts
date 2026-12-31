@@ -10,6 +10,7 @@ import {
 import { setupSwagger } from './config/swagger.config';
 import { Logger } from 'nestjs-pino';
 import { env, parseOrigins } from './config/env';
+import { resolveCorsOrigin, resolveListenPort } from './config/bootstrap.config';
 import { APP_CONFIG } from './config/app.config';
 import helmet from '@fastify/helmet';
 import fastifyCookie from '@fastify/cookie';
@@ -74,7 +75,7 @@ async function bootstrap() {
   );
 
   app.enableCors({
-    origin: corsOrigins.length > 0 ? corsOrigins : '*',
+    origin: resolveCorsOrigin(corsOrigins, env.NODE_ENV),
     credentials: true,
     methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
     allowedHeaders: [
@@ -142,9 +143,9 @@ async function bootstrap() {
   // Run onModuleDestroy / onApplicationShutdown hooks (Prisma, Redis, Terminus) on SIGTERM / SIGINT
   app.enableShutdownHooks();
 
-  const port = env.PORT ?? 8001;
+  const port = resolveListenPort(env.PORT);
   await app.listen(port, '0.0.0.0');
-  app.get(Logger).log(`Server running on http://localhost:${env.PORT}`, 'Bootstrap');
+  app.get(Logger).log(`Server running on http://localhost:${port}`, 'Bootstrap');
 }
 
 bootstrap().catch(console.error);

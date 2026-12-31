@@ -35,11 +35,23 @@ export const moduleBoundaryRule = [
       // 3. Explicit scope exclusions & allowlists
       {
         sourceTag: 'scope:storefront',
-        notDependOnLibsWithTags: ['scope:console', 'scope:companion', 'scope:backend'],
+        notDependOnLibsWithTags: [
+          'scope:console',
+          'scope:companion',
+          'scope:backend',
+          'platform:native',
+          'platform:node',
+        ],
       },
       {
         sourceTag: 'scope:console',
-        notDependOnLibsWithTags: ['scope:storefront', 'scope:companion', 'scope:backend'],
+        notDependOnLibsWithTags: [
+          'scope:storefront',
+          'scope:companion',
+          'scope:backend',
+          'platform:native',
+          'platform:node',
+        ],
       },
       {
         sourceTag: 'scope:companion',

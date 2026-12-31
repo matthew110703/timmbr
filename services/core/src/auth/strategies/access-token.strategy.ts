@@ -1,6 +1,6 @@
 import { env } from '@/config/env';
 import { UserDeactivatedException } from '@/common/exceptions/user.exception';
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { UserStatus } from '@prisma/client';
 import { ExtractJwt, Strategy } from 'passport-jwt';
@@ -19,10 +19,13 @@ export class AccessTokenStrategy extends PassportStrategy(Strategy, 'jwt') {
   async validate(payload: JwtPayload): Promise<JwtPayload> {
     const user = await this.authRepository.findUserById(payload.sub);
     if (!user) {
-      return payload;
+      throw new UnauthorizedException('User account no longer exists.');
     }
     if (user.status === UserStatus.DELETED) {
       throw new UserDeactivatedException();
+    }
+    if (user.status !== UserStatus.ACTIVE) {
+      throw new UnauthorizedException('User account is not active.');
     }
     return {
       ...payload,

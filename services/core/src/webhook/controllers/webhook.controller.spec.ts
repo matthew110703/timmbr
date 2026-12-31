@@ -44,14 +44,20 @@ describe('WebhookController', () => {
     orderService = module.get(OrderService);
   });
 
-  it('handles razorpay webhook request', async () => {
+  it('handles razorpay webhook request and forwards x-razorpay-event-id header', async () => {
     const payload = { event: 'payment.captured' };
     const rawBodyStr = JSON.stringify(payload);
     const req: any = { body: payload, rawBody: rawBodyStr };
     const signature = 'sig_test_123';
+    const headerEventId = 'evt_header_001';
 
-    const result = await controller.handleRazorpayWebhook(req, signature, payload);
-    expect(service.handleRazorpayWebhook).toHaveBeenCalledWith(rawBodyStr, signature, payload);
+    const result = await controller.handleRazorpayWebhook(req, signature, payload, headerEventId);
+    expect(service.handleRazorpayWebhook).toHaveBeenCalledWith(
+      rawBodyStr,
+      signature,
+      payload,
+      headerEventId,
+    );
     expect(result.received).toBe(true);
   });
 
